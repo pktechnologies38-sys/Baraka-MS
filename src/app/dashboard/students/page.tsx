@@ -168,6 +168,35 @@ export default function StudentsPage() {
     const [isViewDialogOpen, setIsViewDialogOpen] = React.useState(false);
     const [isAddEditDialogOpen, setIsAddEditDialogOpen] = React.useState(false);
     const [isSponsorDialogOpen, setIsSponsorDialogOpen] = React.useState(false);
+    
+    const [searchTerm, setSearchTerm] = React.useState('');
+    const [statusFilters, setStatusFilters] = React.useState<string[]>([]);
+    const [schoolFilters, setSchoolFilters] = React.useState<string[]>([]);
+
+    const uniqueSchools = [...new Set(initialStudents.map(s => s.school))];
+
+    const filteredStudents = React.useMemo(() => {
+        return students.filter(student => {
+            const searchLower = searchTerm.toLowerCase();
+            const matchesSearch = 
+                student.name.toLowerCase().includes(searchLower) ||
+                student.school.toLowerCase().includes(searchLower) ||
+                (student.sponsor && student.sponsor.toLowerCase().includes(searchLower));
+
+            const matchesStatus = statusFilters.length === 0 || statusFilters.includes(student.status);
+            const matchesSchool = schoolFilters.length === 0 || schoolFilters.includes(student.school);
+
+            return matchesSearch && matchesStatus && matchesSchool;
+        });
+    }, [students, searchTerm, statusFilters, schoolFilters]);
+    
+    const toggleFilter = (filterList: string[], setFilterList: React.Dispatch<React.SetStateAction<string[]>>, value: string) => {
+        const newFilterList = filterList.includes(value)
+            ? filterList.filter(item => item !== value)
+            : [...filterList, value];
+        setFilterList(newFilterList);
+    };
+
 
     const kpiData = [
         { title: 'Total Students', value: students.length, icon: Users },
@@ -276,6 +305,8 @@ export default function StudentsPage() {
                 type="search"
                 placeholder="Search students..."
                 className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
              <DropdownMenu>
@@ -288,14 +319,16 @@ export default function StudentsPage() {
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
                 <DropdownMenuSeparator/>
-                <DropdownMenuCheckboxItem checked>Sponsored</DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem>Unsponsored</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={statusFilters.includes('Sponsored')} onCheckedChange={() => toggleFilter(statusFilters, setStatusFilters, 'Sponsored')}>Sponsored</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={statusFilters.includes('Unsponsored')} onCheckedChange={() => toggleFilter(statusFilters, setStatusFilters, 'Unsponsored')}>Unsponsored</DropdownMenuCheckboxItem>
                  <DropdownMenuSeparator/>
                  <DropdownMenuLabel>Filter by School</DropdownMenuLabel>
                  <DropdownMenuSeparator/>
-                <DropdownMenuCheckboxItem>Kabwe Primary</DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem>Lusaka Secondary</DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem>Ndola Primary</DropdownMenuCheckboxItem>
+                 {uniqueSchools.map(school => (
+                    <DropdownMenuCheckboxItem key={school} checked={schoolFilters.includes(school)} onCheckedChange={() => toggleFilter(schoolFilters, setSchoolFilters, school)}>
+                        {school}
+                    </DropdownMenuCheckboxItem>
+                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -312,7 +345,7 @@ export default function StudentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {students.map((student) => (
+              {filteredStudents.map((student) => (
                 <TableRow key={student.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
