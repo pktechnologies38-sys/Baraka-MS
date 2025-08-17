@@ -8,7 +8,6 @@ import {
   Search,
   Users,
   Heart,
-  DollarSign,
   ListFilter,
   FileUp,
   Eye,
@@ -62,7 +61,6 @@ const initialSponsors = [
     name: 'John Doe',
     joinDate: '2023-01-15',
     sponsoredStudents: 2,
-    totalDonated: 1200,
     avatarUrl: 'https://placehold.co/40x40.png',
     fallback: 'JD',
     email: 'john.doe@example.com',
@@ -72,7 +70,6 @@ const initialSponsors = [
     name: 'Jane Smith',
     joinDate: '2022-11-20',
     sponsoredStudents: 1,
-    totalDonated: 650,
     avatarUrl: 'https://placehold.co/40x40.png',
     fallback: 'JS',
     email: 'jane.smith@example.com',
@@ -82,7 +79,6 @@ const initialSponsors = [
     name: 'William Kim',
     joinDate: '2023-05-10',
     sponsoredStudents: 3,
-    totalDonated: 1800,
     avatarUrl: 'https://placehold.co/40x40.png',
     fallback: 'WK',
     email: 'will.kim@example.com',
@@ -92,7 +88,6 @@ const initialSponsors = [
     name: 'The Gates Foundation',
     joinDate: '2021-02-28',
     sponsoredStudents: 15,
-    totalDonated: 25000,
     avatarUrl: 'https://placehold.co/40x40.png',
     fallback: 'GF',
     email: 'contact@gatesfoundation.org',
@@ -156,12 +151,10 @@ export default function SponsorsPage() {
     }, [sponsors, searchTerm]);
 
     const totalSponsoredStudents = sponsors.reduce((acc, s) => acc + s.sponsoredStudents, 0);
-    const totalDonations = sponsors.reduce((acc, s) => acc + s.totalDonated, 0);
 
     const kpiData = [
         { title: 'Total Sponsors', value: sponsors.length, icon: Users },
         { title: 'Sponsored Students', value: totalSponsoredStudents, icon: Heart },
-        { title: 'Total Donations', value: `$${totalDonations.toLocaleString()}`, icon: DollarSign },
     ];
 
     const openDialog = (dialog: 'view' | 'edit' | 'delete', sponsor: Sponsor) => {
@@ -171,14 +164,14 @@ export default function SponsorsPage() {
         if (dialog === 'delete') setIsDeleteDialogOpen(true);
     };
 
-    const handleSaveSponsor = (formData: Omit<Sponsor, 'id' | 'avatarUrl' | 'fallback' | 'totalDonated' | 'sponsoredStudents'>) => {
+    const handleSaveSponsor = (formData: Omit<Sponsor, 'id' | 'avatarUrl' | 'fallback' | 'sponsoredStudents'>) => {
         if(selectedSponsor) {
             // Edit
             setSponsors(sponsors.map(s => s.id === selectedSponsor.id ? {...selectedSponsor, ...formData} : s));
             toast({ title: 'Sponsor Updated', description: `${formData.name}'s profile has been updated.` });
         } else {
             // Add
-            const newSponsor = { ...formData, id: Date.now(), avatarUrl: 'https://placehold.co/40x40.png', fallback: formData.name.split(' ').map(n => n[0]).join('').toUpperCase(), totalDonated: 0, sponsoredStudents: 0 };
+            const newSponsor = { ...formData, id: Date.now(), avatarUrl: 'https://placehold.co/40x40.png', fallback: formData.name.split(' ').map(n => n[0]).join('').toUpperCase(), sponsoredStudents: 0 };
             setSponsors([newSponsor, ...sponsors]);
             toast({ title: 'Sponsor Added', description: `${formData.name} has been added to the system.` });
         }
@@ -195,7 +188,25 @@ export default function SponsorsPage() {
     };
     
     const handleExport = () => {
-        toast({ title: 'Coming Soon!', description: 'CSV export functionality is under development.' });
+        const csvHeader = "ID,Name,Email,Join Date,Sponsored Students\n";
+        const csvRows = sponsors.map(s => 
+            [s.id, `"${s.name}"`, s.email, s.joinDate, s.sponsoredStudents].join(',')
+        ).join('\n');
+
+        const csvContent = csvHeader + csvRows;
+        
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'sponsors.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        toast({ title: 'Exporting Sponsors', description: 'Your sponsor data has been downloaded as sponsors.csv' });
     };
 
   return (
@@ -217,7 +228,7 @@ export default function SponsorsPage() {
         </div>
       </div>
       
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {kpiData.map((kpi) => (
           <Card key={kpi.title}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -263,7 +274,6 @@ export default function SponsorsPage() {
                 <TableHead>Sponsor</TableHead>
                 <TableHead className="hidden md:table-cell">Join Date</TableHead>
                 <TableHead className="hidden md:table-cell text-center">Sponsored Students</TableHead>
-                <TableHead className="text-right">Total Donated</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -284,7 +294,6 @@ export default function SponsorsPage() {
                   </TableCell>
                   <TableCell className="hidden md:table-cell">{sponsor.joinDate}</TableCell>
                    <TableCell className="hidden md:table-cell text-center">{sponsor.sponsoredStudents}</TableCell>
-                  <TableCell className="text-right font-medium">${sponsor.totalDonated.toLocaleString()}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -337,14 +346,10 @@ export default function SponsorsPage() {
                     </div>
                 </div>
                 <Card>
-                    <CardContent className="pt-6 grid grid-cols-2 gap-4">
+                    <CardContent className="pt-6 grid grid-cols-1 gap-4">
                         <div className="flex flex-col gap-1 rounded-lg bg-secondary/50 p-4">
                             <Label className="text-sm text-muted-foreground">Sponsored Students</Label>
                             <p className="text-2xl font-bold">{selectedSponsor.sponsoredStudents}</p>
-                        </div>
-                         <div className="flex flex-col gap-1 rounded-lg bg-secondary/50 p-4">
-                            <Label className="text-sm text-muted-foreground">Total Donated</Label>
-                            <p className="text-2xl font-bold">${selectedSponsor.totalDonated.toLocaleString()}</p>
                         </div>
                     </CardContent>
                 </Card>
@@ -398,3 +403,5 @@ export default function SponsorsPage() {
     </div>
   );
 }
+
+    
