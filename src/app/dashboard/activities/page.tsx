@@ -1,3 +1,8 @@
+import {
+  MoreHorizontal,
+} from 'lucide-react';
+
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -6,29 +11,112 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { PlusCircle } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+
+const activities = [
+    {
+    activity: 'Computer Literacy Class',
+    category: 'Education',
+    participants: 25,
+    status: 'Completed',
+  },
+  {
+    activity: 'Girls Empowerment Club',
+    category: 'Club',
+    participants: 32,
+    status: 'Completed',
+  },
+  {
+    activity: 'Library Reading Hour',
+    category: 'Library',
+    participants: 18,
+    status: 'Completed',
+  },
+  {
+    activity: 'Youth Soccer Practice',
+    category: 'Sports',
+    participants: 40,
+    status: 'Ongoing',
+  },
+];
 
 export default function ActivitiesPage() {
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold md:text-3xl">Activities</h1>
-        <Button className="gap-1">
-          <PlusCircle className="h-4 w-4" />
-          New Activity
-        </Button>
-      </div>
       <Card>
         <CardHeader>
-          <CardTitle>Manage Activities</CardTitle>
+          <CardTitle>Activities</CardTitle>
           <CardDescription>
-            This section is under construction. Here you will be able to create, view, and manage all learning center activities.
+            Manage learning center activities.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex h-64 items-center justify-center rounded-lg border-2 border-dashed">
-            <p className="text-muted-foreground">Activity list will be displayed here.</p>
-          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Activity</TableHead>
+                <TableHead className="hidden md:table-cell">Category</TableHead>
+                <TableHead className="hidden md:table-cell">
+                  Participants
+                </TableHead>
+                <TableHead className="hidden md:table-cell">Status</TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {activities.map((item) => (
+                <TableRow key={item.activity}>
+                  <TableCell className="font-medium">{item.activity}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {item.category}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {item.participants}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                     <Badge variant={item.status === 'Completed' ? 'default' : 'secondary'}>
+                      {item.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          aria-haspopup="true"
+                          size="icon"
+                          variant="ghost"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">Toggle menu</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem>Edit</DropdownMenuItem>
+                        <DropdownMenuItem>Delete</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>
