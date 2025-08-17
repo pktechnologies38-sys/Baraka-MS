@@ -1,3 +1,25 @@
+
+'use client';
+
+import * as React from 'react';
+import {
+  MoreHorizontal,
+  PlusCircle,
+  Search,
+  Users,
+  Heart,
+  School,
+  FileUp,
+  ListFilter,
+  UserPlus,
+  Eye,
+  Edit,
+  DollarSign,
+  UserX,
+} from 'lucide-react';
+
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -6,31 +28,399 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { PlusCircle } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+} from '@/components/ui/dropdown-menu';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+import { Textarea } from '@/components/ui/textarea';
+
+const initialStudents = [
+  {
+    id: 1,
+    name: 'Amina Zulu',
+    school: 'Kabwe Primary',
+    grade: 5,
+    status: 'Sponsored',
+    sponsor: 'John Doe',
+    avatarUrl: 'https://placehold.co/40x40.png',
+    fallback: 'AZ',
+  },
+  {
+    id: 2,
+    name: 'Bwalya Chanda',
+    school: 'Lusaka Secondary',
+    grade: 9,
+    status: 'Unsponsored',
+    sponsor: null,
+    avatarUrl: 'https://placehold.co/40x40.png',
+    fallback: 'BC',
+  },
+  {
+    id: 3,
+    name: 'Chisomo Phiri',
+    school: 'Ndola Primary',
+    grade: 3,
+    status: 'Sponsored',
+    sponsor: 'Jane Smith',
+    avatarUrl: 'https://placehold.co/40x40.png',
+    fallback: 'CP',
+  },
+  {
+    id: 4,
+    name: 'Dalitso Banda',
+    school: 'Kabwe Primary',
+    grade: 7,
+    status: 'Unsponsored',
+    sponsor: null,
+    avatarUrl: 'https://placehold.co/40x40.png',
+    fallback: 'DB',
+  },
+  {
+    id: 5,
+    name: 'Eshe Mwansa',
+    school: 'Lusaka Secondary',
+    grade: 11,
+    status: 'Sponsored',
+    sponsor: 'William Kim',
+    avatarUrl: 'https://placehold.co/40x40.png',
+    fallback: 'EM',
+  },
+];
+
+type Student = (typeof initialStudents)[0];
 
 export default function StudentsPage() {
+    const { toast } = useToast();
+    const [students, setStudents] = React.useState(initialStudents);
+    const [selectedStudent, setSelectedStudent] = React.useState<Student | null>(null);
+    const [isViewDialogOpen, setIsViewDialogOpen] = React.useState(false);
+    const [isAddEditDialogOpen, setIsAddEditDialogOpen] = React.useState(false);
+    const [isSponsorDialogOpen, setIsSponsorDialogOpen] = React.useState(false);
+
+    const kpiData = [
+        { title: 'Total Students', value: students.length, icon: Users },
+        { title: 'Sponsored', value: students.filter(s => s.status === 'Sponsored').length, icon: Heart },
+        { title: 'Unsponsored', value: students.filter(s => s.status !== 'Sponsored').length, icon: UserX },
+        { title: 'Kabwe Primary', value: students.filter(s => s.school === 'Kabwe Primary').length, icon: School },
+    ];
+
+    const openDialog = (dialog: 'view' | 'edit' | 'sponsor', student: Student) => {
+        setSelectedStudent(student);
+        if (dialog === 'view') setIsViewDialogOpen(true);
+        if (dialog === 'edit') setIsAddEditDialogOpen(true);
+        if (dialog === 'sponsor') setIsSponsorDialogOpen(true);
+    };
+    
+    const handleSaveStudent = (formData: Omit<Student, 'id' | 'avatarUrl' | 'fallback' | 'sponsor'>) => {
+        if(selectedStudent) {
+            // Edit
+            setStudents(students.map(s => s.id === selectedStudent.id ? {...selectedStudent, ...formData} : s));
+            toast({ title: 'Student Updated', description: `${formData.name}'s profile has been updated.` });
+        } else {
+            // Add
+            const newStudent = { ...formData, id: Date.now(), avatarUrl: 'https://placehold.co/40x40.png', fallback: formData.name.split(' ').map(n => n[0]).join('').toUpperCase(), sponsor: null };
+            setStudents([newStudent, ...students]);
+            toast({ title: 'Student Added', description: `${formData.name} has been added to the system.` });
+        }
+        setIsAddEditDialogOpen(false);
+        setSelectedStudent(null);
+    };
+
+    const handleSponsor = (sponsorName: string) => {
+        if(!selectedStudent) return;
+        setStudents(students.map(s => s.id === selectedStudent.id ? {...s, status: 'Sponsored', sponsor: sponsorName } : s));
+        toast({ title: 'Student Sponsored!', description: `${selectedStudent.name} is now sponsored by ${sponsorName}.` });
+        setIsSponsorDialogOpen(false);
+        setSelectedStudent(null);
+    }
+  
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold md:text-3xl">Students</h1>
-        <Button className="gap-1">
-          <PlusCircle className="h-4 w-4" />
-          New Student
-        </Button>
+    <div className="flex flex-1 flex-col gap-6">
+       <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold md:text-3xl">Student Management</h1>
+          <p className="text-muted-foreground">Track, manage, and sponsor students.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline">
+            <FileUp className="h-4 w-4" />
+            Export
+          </Button>
+          <Button onClick={() => { setSelectedStudent(null); setIsAddEditDialogOpen(true); }}>
+            <UserPlus className="h-4 w-4" />
+            New Student
+          </Button>
+        </div>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Manage Students</CardTitle>
-          <CardDescription>
-            This section is under construction. Here you will be able to manage student profiles and sponsorship status.
-          </CardDescription>
+      
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {kpiData.map((kpi) => (
+          <Card key={kpi.title}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">{kpi.title}</CardTitle>
+              <kpi.icon className="h-5 w-5 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{kpi.value}</div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+       <Card>
+        <CardHeader className="flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="grid gap-1">
+            <CardTitle>Students</CardTitle>
+            <CardDescription>
+              Browse and manage student profiles and sponsorship status.
+            </CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+             <div className="relative flex-1 md:grow-0">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search students..."
+                className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+              />
+            </div>
+             <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <ListFilter className="h-4 w-4" />
+                  Filter
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+                <DropdownMenuSeparator/>
+                <DropdownMenuCheckboxItem checked>Sponsored</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem>Unsponsored</DropdownMenuCheckboxItem>
+                 <DropdownMenuSeparator/>
+                 <DropdownMenuLabel>Filter by School</DropdownMenuLabel>
+                 <DropdownMenuSeparator/>
+                <DropdownMenuCheckboxItem>Kabwe Primary</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem>Lusaka Secondary</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem>Ndola Primary</DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="flex h-64 items-center justify-center rounded-lg border-2 border-dashed">
-            <p className="text-muted-foreground">Student list will be displayed here.</p>
-          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead className="hidden md:table-cell">School</TableHead>
+                <TableHead className="hidden md:table-cell">Grade</TableHead>
+                <TableHead>Sponsorship</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {students.map((student) => (
+                <TableRow key={student.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-10 w-10 border">
+                        <AvatarImage src={student.avatarUrl} alt={student.name} data-ai-hint="student portrait" />
+                        <AvatarFallback>{student.fallback}</AvatarFallback>
+                      </Avatar>
+                      <div className="font-medium">{student.name}</div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">{student.school}</TableCell>
+                   <TableCell className="hidden md:table-cell">{student.grade}</TableCell>
+                  <TableCell>
+                    <Badge variant={student.status === 'Sponsored' ? 'default' : 'secondary'} className={student.status === 'Sponsored' ? 'bg-green-100 text-green-800' : ''}>
+                      {student.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem onSelect={() => openDialog('view', student)}>
+                            <Eye className="mr-2 h-4 w-4" /> View Profile
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openDialog('edit', student)}>
+                            <Edit className="mr-2 h-4 w-4" /> Edit Student
+                        </DropdownMenuItem>
+                         <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={() => openDialog('sponsor', student)} disabled={student.status === 'Sponsored'}>
+                            <DollarSign className="mr-2 h-4 w-4" /> Sponsor Student
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
+      
+      {/* View Student Dialog */}
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Student Profile</DialogTitle>
+          </DialogHeader>
+          {selectedStudent && (
+             <div className="space-y-4 py-4">
+                <div className="flex items-center gap-4">
+                    <Avatar className="h-24 w-24 border">
+                        <AvatarImage src={selectedStudent.avatarUrl} alt={selectedStudent.name} data-ai-hint="student portrait" />
+                        <AvatarFallback>{selectedStudent.fallback}</AvatarFallback>
+                    </Avatar>
+                    <div className="grid gap-1">
+                        <h2 className="text-2xl font-bold">{selectedStudent.name}</h2>
+                        <p className="text-muted-foreground">{selectedStudent.school} - Grade {selectedStudent.grade}</p>
+                        <Badge variant={selectedStudent.status === 'Sponsored' ? 'default' : 'secondary'} className="w-fit">{selectedStudent.status}</Badge>
+                    </div>
+                </div>
+                <Card>
+                    <CardContent className="pt-6 space-y-2">
+                        <h3 className="font-semibold">Sponsorship Details</h3>
+                        {selectedStudent.sponsor ? (
+                            <p className="text-sm text-muted-foreground">Sponsored by: <span className="font-medium text-foreground">{selectedStudent.sponsor}</span></p>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">This student is awaiting sponsorship.</p>
+                        )}
+                        <h3 className="font-semibold pt-4">Background</h3>
+                        <p className="text-sm text-muted-foreground">
+                            A brief bio about the student will appear here, covering their family, interests, and academic progress.
+                        </p>
+                    </CardContent>
+                </Card>
+            </div>
+          )}
+           <DialogFooter>
+                <Button variant="outline" onClick={() => setIsViewDialogOpen(false)}>Close</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Add/Edit Student Dialog */}
+      <Dialog open={isAddEditDialogOpen} onOpenChange={(open) => { setIsAddEditDialogOpen(open); if(!open) setSelectedStudent(null); }}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>{selectedStudent ? 'Edit Student' : 'Add New Student'}</DialogTitle>
+                  <DialogDescription>
+                      {selectedStudent ? `Update the profile for ${selectedStudent.name}.` : 'Enter the details for the new student.'}
+                  </DialogDescription>
+              </DialogHeader>
+              <StudentForm student={selectedStudent} onSave={handleSaveStudent} onCancel={() => { setIsAddEditDialogOpen(false); setSelectedStudent(null); }} />
+          </DialogContent>
+      </Dialog>
+      
+      {/* Sponsor Student Dialog */}
+      <Dialog open={isSponsorDialogOpen} onOpenChange={(open) => { setIsSponsorDialogOpen(open); if(!open) setSelectedStudent(null); }}>
+          <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                  <DialogTitle>Sponsor {selectedStudent?.name}</DialogTitle>
+                  <DialogDescription>
+                      Assign a sponsor to this student.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="py-4 space-y-2">
+                  <Label htmlFor="sponsor-name">Sponsor's Full Name</Label>
+                  <Input id="sponsor-name" placeholder="e.g. Jane Doe" />
+              </div>
+              <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsSponsorDialogOpen(false)}>Cancel</Button>
+                  <Button onClick={() => handleSponsor((document.getElementById('sponsor-name') as HTMLInputElement)?.value || 'Anonymous')}>Confirm Sponsorship</Button>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
+      
     </div>
   );
 }
+
+function StudentForm({ student, onSave, onCancel }: { student?: Student | null, onSave: (data: any) => void, onCancel: () => void }) {
+    const [formData, setFormData] = React.useState({
+        name: student?.name || '',
+        school: student?.school || '',
+        grade: student?.grade || '',
+        status: student?.status || 'Unsponsored'
+    });
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        onSave(formData);
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+            <div className="grid gap-2">
+                <Label htmlFor="name">Full Name</Label>
+                <Input id="name" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                 <div className="grid gap-2">
+                    <Label htmlFor="school">School</Label>
+                    <Select value={formData.school} onValueChange={value => setFormData({...formData, school: value})}>
+                        <SelectTrigger id="school">
+                            <SelectValue placeholder="Select school" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Kabwe Primary">Kabwe Primary</SelectItem>
+                            <SelectItem value="Lusaka Secondary">Lusaka Secondary</SelectItem>
+                            <SelectItem value="Ndola Primary">Ndola Primary</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                 <div className="grid gap-2">
+                    <Label htmlFor="grade">Grade</Label>
+                    <Input id="grade" type="number" value={formData.grade} onChange={e => setFormData({...formData, grade: Number(e.target.value)})} required />
+                </div>
+            </div>
+            <div className="grid gap-2">
+                <Label>Bio</Label>
+                <Textarea placeholder="Brief background information about the student..." />
+            </div>
+             <DialogFooter>
+                <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+                <Button type="submit">Save Changes</Button>
+            </DialogFooter>
+        </form>
+    );
+}
+
