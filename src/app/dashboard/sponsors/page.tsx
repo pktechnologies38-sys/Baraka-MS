@@ -101,6 +101,45 @@ const initialSponsors = [
 
 type Sponsor = (typeof initialSponsors)[0];
 
+function SponsorForm({ sponsor, onSave, onCancel }: { sponsor?: Sponsor | null, onSave: (data: any) => void, onCancel: () => void }) {
+    const [formData, setFormData] = React.useState({
+        name: sponsor?.name || '',
+        email: sponsor?.email || '',
+        joinDate: sponsor?.joinDate || new Date().toISOString().split('T')[0],
+    });
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        onSave(formData);
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+            <div className="grid gap-2">
+                <Label htmlFor="name">Full Name / Organization</Label>
+                <Input id="name" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required />
+            </div>
+             <div className="grid gap-2">
+                <Label htmlFor="email">Contact Email</Label>
+                <Input id="email" type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} required />
+            </div>
+             <div className="grid gap-2">
+                <Label htmlFor="joinDate">Join Date</Label>
+                <Input id="joinDate" type="date" value={formData.joinDate} onChange={e => setFormData({...formData, joinDate: e.target.value})} required />
+            </div>
+            <div className="grid gap-2">
+                <Label>Notes</Label>
+                <Textarea placeholder="Any relevant notes about the sponsor..." />
+            </div>
+             <DialogFooter>
+                <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+                <Button type="submit">Save Changes</Button>
+            </DialogFooter>
+        </form>
+    );
+}
+
+
 export default function SponsorsPage() {
     const { toast } = useToast();
     const [sponsors, setSponsors] = React.useState(initialSponsors);
@@ -300,11 +339,11 @@ export default function SponsorsPage() {
                 <Card>
                     <CardContent className="pt-6 grid grid-cols-2 gap-4">
                         <div className="flex flex-col gap-1 rounded-lg bg-secondary/50 p-4">
-                            <Label className="text-sm text-muted-foreground">Sponsored Students</p>
+                            <Label className="text-sm text-muted-foreground">Sponsored Students</Label>
                             <p className="text-2xl font-bold">{selectedSponsor.sponsoredStudents}</p>
                         </div>
                          <div className="flex flex-col gap-1 rounded-lg bg-secondary/50 p-4">
-                            <Label className="text-sm text-muted-foreground">Total Donated</p>
+                            <Label className="text-sm text-muted-foreground">Total Donated</Label>
                             <p className="text-2xl font-bold">${selectedSponsor.totalDonated.toLocaleString()}</p>
                         </div>
                     </CardContent>
@@ -358,42 +397,4 @@ export default function SponsorsPage() {
       
     </div>
   );
-}
-
-function SponsorForm({ sponsor, onSave, onCancel }: { sponsor?: Sponsor | null, onSave: (data: any) => void, onCancel: () => void }) {
-    const [formData, setFormData] = React.useState({
-        name: sponsor?.name || '',
-        email: sponsor?.email || '',
-        joinDate: sponsor?.joinDate || new Date().toISOString().split('T')[0],
-    });
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        onSave(formData);
-    };
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
-            <div className="grid gap-2">
-                <Label htmlFor="name">Full Name / Organization</Label>
-                <Input id="name" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required />
-            </div>
-             <div className="grid gap-2">
-                <Label htmlFor="email">Contact Email</Label>
-                <Input id="email" type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} required />
-            </div>
-             <div className="grid gap-2">
-                <Label htmlFor="joinDate">Join Date</Label>
-                <Input id="joinDate" type="date" value={formData.joinDate} onChange={e => setFormData({...formData, joinDate: e.target.value})} required />
-            </div>
-            <div className="grid gap-2">
-                <Label>Notes</Label>
-                <Textarea placeholder="Any relevant notes about the sponsor..." />
-            </div>
-             <DialogFooter>
-                <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
-                <Button type="submit">Save Changes</Button>
-            </DialogFooter>
-        </form>
-    );
 }
