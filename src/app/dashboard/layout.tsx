@@ -15,7 +15,7 @@ import {
   Search,
   Settings,
   Users,
-  UsersCog,
+  UserCog,
   Bell,
 } from 'lucide-react';
 
@@ -42,7 +42,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Input } from '../ui/input';
+import { Input } from '@/components/ui/input';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutGrid, label: 'Dashboard' },
@@ -50,7 +50,7 @@ const navItems = [
   { href: '/dashboard/sponsors', icon: Handshake, label: 'Sponsors' },
   { href: '/dashboard/activities', icon: Activity, label: 'Activities' },
   { href: '/dashboard/projects', icon: Briefcase, label: 'Projects' },
-  { href: '/dashboard/users', icon: UsersCog, label: 'Users' },
+  { href: '/dashboard/users', icon: UserCog, label: 'Users' },
   { href: '/dashboard/reports', icon: FileText, label: 'Reports' },
   { href: '/dashboard/settings', icon: Settings, label: 'Settings' },
 ];
