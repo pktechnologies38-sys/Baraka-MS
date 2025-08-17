@@ -205,6 +205,28 @@ export default function StudentsPage() {
         setIsSponsorDialogOpen(false);
         setSelectedStudent(null);
     }
+
+    const handleExport = () => {
+        const csvHeader = "ID,Name,Level,School,Grade,Status,Sponsor\n";
+        const csvRows = students.map(s => 
+            [s.id, `"${s.name}"`, s.level, `"${s.school}"`, s.grade, s.status, `"${s.sponsor || ''}"`].join(',')
+        ).join('\n');
+
+        const csvContent = csvHeader + csvRows;
+        
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'students.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        toast({ title: 'Exporting Students', description: 'Your student data has been downloaded as students.csv' });
+    };
   
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -214,7 +236,7 @@ export default function StudentsPage() {
           <p className="text-muted-foreground">Track, manage, and sponsor students.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
+          <Button variant="outline" onClick={handleExport}>
             <FileUp className="h-4 w-4" />
             Export
           </Button>
