@@ -69,6 +69,7 @@ const initialStudents = [
   {
     id: 1,
     name: 'Amina Zulu',
+    level: 'Primary/Secondary',
     school: 'Kabwe Primary',
     grade: 5,
     status: 'Sponsored',
@@ -79,6 +80,7 @@ const initialStudents = [
   {
     id: 2,
     name: 'Bwalya Chanda',
+    level: 'Primary/Secondary',
     school: 'Lusaka Secondary',
     grade: 9,
     status: 'Unsponsored',
@@ -89,6 +91,7 @@ const initialStudents = [
   {
     id: 3,
     name: 'Chisomo Phiri',
+    level: 'Primary/Secondary',
     school: 'Ndola Primary',
     grade: 3,
     status: 'Sponsored',
@@ -99,8 +102,9 @@ const initialStudents = [
   {
     id: 4,
     name: 'Dalitso Banda',
-    school: 'Kabwe Primary',
-    grade: 7,
+    level: 'Tertiary',
+    school: 'University of Zambia',
+    grade: 2,
     status: 'Unsponsored',
     sponsor: null,
     avatarUrl: 'https://placehold.co/40x40.png',
@@ -109,8 +113,9 @@ const initialStudents = [
   {
     id: 5,
     name: 'Eshe Mwansa',
-    school: 'Lusaka Secondary',
-    grade: 11,
+    level: 'Tertiary',
+    school: 'Copperbelt University',
+    grade: 4,
     status: 'Sponsored',
     sponsor: 'William Kim',
     avatarUrl: 'https://placehold.co/40x40.png',
@@ -119,6 +124,42 @@ const initialStudents = [
 ];
 
 type Student = (typeof initialStudents)[0];
+
+const zambianUniversities = [
+    "University of Zambia",
+    "Copperbelt University",
+    "Mulungushi University",
+    "Kwame Nkrumah University",
+    "Levy Mwanawasa Medical University",
+    "Chalimbana University",
+    "Mukuba University",
+    "Palabana University",
+    "Zambia Catholic University",
+    "Cavendish University",
+    "DMI-St. Eugene University",
+    "Gideon Robert University",
+    "Greenwood University",
+    "Information and Communication University",
+    "Lusaka Apex Medical University",
+    "Management College of Southern Africa",
+    "Northrise University",
+    "Paglory University",
+    "Rockview University",
+    "Rusangu University",
+    "South Valley University",
+    "St. Bonaventure University",
+    "Sunlands University",
+    "Texila American University",
+    "Trinity University",
+    "Twin-Palm Leadership University",
+    "Unicaf University",
+    "University of Africa",
+    "University of Lusaka",
+    "Victoria Falls University of Technology",
+    "Zambian Christian University",
+    "Zambian Open University",
+];
+
 
 export default function StudentsPage() {
     const { toast } = useToast();
@@ -132,7 +173,7 @@ export default function StudentsPage() {
         { title: 'Total Students', value: students.length, icon: Users },
         { title: 'Sponsored', value: students.filter(s => s.status === 'Sponsored').length, icon: Heart },
         { title: 'Unsponsored', value: students.filter(s => s.status !== 'Sponsored').length, icon: UserX },
-        { title: 'Kabwe Primary', value: students.filter(s => s.school === 'Kabwe Primary').length, icon: School },
+        { title: 'Schools & Universities', value: new Set(students.map(s => s.school)).size, icon: School },
     ];
 
     const openDialog = (dialog: 'view' | 'edit' | 'sponsor', student: Student) => {
@@ -242,8 +283,8 @@ export default function StudentsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Student</TableHead>
-                <TableHead className="hidden md:table-cell">School</TableHead>
-                <TableHead className="hidden md:table-cell">Grade</TableHead>
+                <TableHead className="hidden md:table-cell">Institution</TableHead>
+                <TableHead className="hidden md:table-cell">Grade/Year</TableHead>
                 <TableHead>Sponsorship</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -311,7 +352,7 @@ export default function StudentsPage() {
                     </Avatar>
                     <div className="grid gap-1">
                         <h2 className="text-2xl font-bold">{selectedStudent.name}</h2>
-                        <p className="text-muted-foreground">{selectedStudent.school} - Grade {selectedStudent.grade}</p>
+                        <p className="text-muted-foreground">{selectedStudent.school} - {selectedStudent.level === 'Tertiary' ? `Year ${selectedStudent.grade}` : `Grade ${selectedStudent.grade}`}</p>
                         <Badge variant={selectedStudent.status === 'Sponsored' ? 'default' : 'secondary'} className="w-fit">{selectedStudent.status}</Badge>
                     </div>
                 </div>
@@ -377,6 +418,7 @@ export default function StudentsPage() {
 function StudentForm({ student, onSave, onCancel }: { student?: Student | null, onSave: (data: any) => void, onCancel: () => void }) {
     const [formData, setFormData] = React.useState({
         name: student?.name || '',
+        level: student?.level || 'Primary/Secondary',
         school: student?.school || '',
         grade: student?.grade || '',
         status: student?.status || 'Unsponsored'
@@ -386,6 +428,10 @@ function StudentForm({ student, onSave, onCancel }: { student?: Student | null, 
         e.preventDefault();
         onSave(formData);
     };
+    
+    const handleLevelChange = (value: string) => {
+        setFormData({...formData, level: value, school: '' });
+    }
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
@@ -395,22 +441,40 @@ function StudentForm({ student, onSave, onCancel }: { student?: Student | null, 
             </div>
             <div className="grid grid-cols-2 gap-4">
                  <div className="grid gap-2">
-                    <Label htmlFor="school">School</Label>
-                    <Select value={formData.school} onValueChange={value => setFormData({...formData, school: value})}>
-                        <SelectTrigger id="school">
-                            <SelectValue placeholder="Select school" />
+                    <Label htmlFor="level">Education Level</Label>
+                    <Select value={formData.level} onValueChange={handleLevelChange}>
+                        <SelectTrigger id="level">
+                            <SelectValue placeholder="Select level" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="Kabwe Primary">Kabwe Primary</SelectItem>
-                            <SelectItem value="Lusaka Secondary">Lusaka Secondary</SelectItem>
-                            <SelectItem value="Ndola Primary">Ndola Primary</SelectItem>
+                            <SelectItem value="Primary/Secondary">Primary/Secondary</SelectItem>
+                            <SelectItem value="Tertiary">Tertiary</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
                  <div className="grid gap-2">
-                    <Label htmlFor="grade">Grade</Label>
+                    <Label htmlFor="grade">{formData.level === 'Tertiary' ? 'Year of Study' : 'Grade'}</Label>
                     <Input id="grade" type="number" value={formData.grade} onChange={e => setFormData({...formData, grade: Number(e.target.value)})} required />
                 </div>
+            </div>
+             <div className="grid gap-2">
+                <Label htmlFor="school">{formData.level === 'Tertiary' ? 'University' : 'School'}</Label>
+                <Select value={formData.school} onValueChange={value => setFormData({...formData, school: value})}>
+                    <SelectTrigger id="school">
+                        <SelectValue placeholder="Select institution" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {formData.level === 'Tertiary' ? (
+                            zambianUniversities.map(uni => <SelectItem key={uni} value={uni}>{uni}</SelectItem>)
+                        ) : (
+                            <>
+                                <SelectItem value="Kabwe Primary">Kabwe Primary</SelectItem>
+                                <SelectItem value="Lusaka Secondary">Lusaka Secondary</SelectItem>
+                                <SelectItem value="Ndola Primary">Ndola Primary</SelectItem>
+                            </>
+                        )}
+                    </SelectContent>
+                </Select>
             </div>
             <div className="grid gap-2">
                 <Label>Bio</Label>
@@ -423,4 +487,3 @@ function StudentForm({ student, onSave, onCancel }: { student?: Student | null, 
         </form>
     );
 }
-
