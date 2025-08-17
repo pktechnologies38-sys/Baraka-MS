@@ -10,14 +10,17 @@ import {
   Users,
   Heart,
   Home,
-  TrendingUp,
-  PieChartIcon,
+  PlusCircle,
+  MoreHorizontal,
+  Trash2,
+  Send,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -29,10 +32,56 @@ import {
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import { addDays, format } from 'date-fns';
+import { addDays, format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
 import * as React from 'react';
 import { GenderChart } from '@/components/gender-chart';
 import { SponsorshipChart } from '@/components/sponsorship-chart';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+
 
 const kpiData = [
   {
@@ -70,11 +119,72 @@ const kpiData = [
   },
 ];
 
+const reportColumns = {
+  activities: ['Activity Name', 'School', 'Category', 'Date', 'Participants'],
+  students: ['Student Name', 'Sponsorship Status', 'School', 'Grade'],
+  sponsors: ['Sponsor Name', 'Sponsored Students', 'Join Date', 'Total Donated'],
+};
+
+const scheduledReports = [
+    { id: 1, name: "Weekly Activity Summary", frequency: "Weekly", recipients: "admins@baraka.com", nextRun: "25 Jul 2024" },
+    { id: 2, name: "Monthly Sponsorship Report", frequency: "Monthly", recipients: "sponsors@baraka.com", nextRun: "01 Aug 2024" },
+    { id: 3, name: "Quarterly Financial Overview", frequency: "Quarterly", recipients: "board@baraka.com", nextRun: "15 Sep 2024" }
+]
+
 export default function ReportsPage() {
-  const [date, setDate] = React.useState({
-    from: new Date(2025, 6, 18),
-    to: addDays(new Date(2025, 6, 18), 30),
+  const [dateRange, setDateRange] = React.useState({
+    from: startOfMonth(new Date()),
+    to: endOfMonth(new Date()),
   });
+  const [activePreset, setActivePreset] = React.useState('Month');
+  const { toast } = useToast();
+  
+  const [dataSource, setDataSource] = React.useState('activities');
+  const [selectedColumns, setSelectedColumns] = React.useState<string[]>([]);
+
+  const handleDatePreset = (preset: string) => {
+      setActivePreset(preset);
+      const now = new Date();
+      switch(preset) {
+          case 'Week':
+              setDateRange({ from: startOfWeek(now), to: endOfWeek(now) });
+              break;
+          case 'Month':
+              setDateRange({ from: startOfMonth(now), to: endOfMonth(now) });
+              break;
+          case 'Quarter':
+              const quarter = Math.floor(now.getMonth() / 3);
+              const startOfQuarter = new Date(now.getFullYear(), quarter * 3, 1);
+              const endOfQuarter = new Date(startOfQuarter.getFullYear(), startOfQuarter.getMonth() + 3, 0);
+              setDateRange({ from: startOfQuarter, to: endOfQuarter });
+              break;
+          case 'Year':
+              setDateRange({ from: startOfYear(now), to: endOfYear(now) });
+              break;
+      }
+  }
+
+  const handleExport = (type: string) => {
+    toast({
+      title: `${type} Export Started`,
+      description: `Your report is being generated and will be downloaded shortly. This is a demo feature.`,
+    });
+  }
+
+  const handleGenerateReport = () => {
+    if (selectedColumns.length === 0) {
+        toast({
+            variant: 'destructive',
+            title: 'No Columns Selected',
+            description: 'Please select at least one column to include in the report.'
+        });
+        return;
+    }
+    toast({
+        title: 'Report Generated',
+        description: `A report for ${dataSource} with ${selectedColumns.length} columns is ready for download. This is a demo feature.`
+    });
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -102,11 +212,11 @@ export default function ReportsPage() {
                   </CardDescription>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="destructive" className="gap-2 bg-red-600 hover:bg-red-700">
+                  <Button variant="destructive" className="gap-2 bg-red-600 hover:bg-red-700" onClick={() => handleExport('PDF')}>
                     <FileText className="h-4 w-4" />
                     PDF
                   </Button>
-                  <Button className="gap-2 bg-green-600 hover:bg-green-700">
+                  <Button className="gap-2 bg-green-600 hover:bg-green-700" onClick={() => handleExport('Excel')}>
                     <FileSpreadsheet className="h-4 w-4" />
                     Excel
                   </Button>
@@ -117,10 +227,11 @@ export default function ReportsPage() {
               <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-secondary/50 p-4">
                 <span className="text-sm font-medium">Date Range:</span>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button variant="ghost" size="sm" className="bg-background">Week</Button>
-                  <Button variant="default" size="sm">Month</Button>
-                  <Button variant="ghost" size="sm" className="bg-background">Quarter</Button>
-                  <Button variant="ghost" size="sm" className="bg-background">Year</Button>
+                  {['Week', 'Month', 'Quarter', 'Year'].map(preset => (
+                     <Button key={preset} variant={activePreset === preset ? 'default' : 'ghost'} size="sm" onClick={() => handleDatePreset(preset)} className={activePreset !== preset ? 'bg-background' : ''}>
+                        {preset}
+                    </Button>
+                  ))}
                 </div>
                 <div className="flex items-center gap-2">
                   <Popover>
@@ -130,12 +241,12 @@ export default function ReportsPage() {
                         variant={'outline'}
                         className={cn(
                           'w-[180px] justify-start text-left font-normal bg-background',
-                          !date && 'text-muted-foreground'
+                          !dateRange.from && 'text-muted-foreground'
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date?.from ? (
-                          format(date.from, 'dd/MM/yyyy')
+                        {dateRange.from ? (
+                          format(dateRange.from, 'dd/MM/yyyy')
                         ) : (
                           <span>Pick a date</span>
                         )}
@@ -145,8 +256,8 @@ export default function ReportsPage() {
                       <Calendar
                         initialFocus
                         mode="single"
-                        selected={date.from}
-                        onSelect={(d) => setDate({ ...date, from: d! })}
+                        selected={dateRange.from}
+                        onSelect={(d) => { setDateRange({ ...dateRange, from: d! }); setActivePreset(''); }}
                         numberOfMonths={1}
                       />
                     </PopoverContent>
@@ -159,12 +270,12 @@ export default function ReportsPage() {
                         variant={'outline'}
                         className={cn(
                           'w-[180px] justify-start text-left font-normal bg-background',
-                          !date && 'text-muted-foreground'
+                          !dateRange.to && 'text-muted-foreground'
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date?.to ? (
-                          format(date.to, 'dd/MM/yyyy')
+                        {dateRange.to ? (
+                          format(dateRange.to, 'dd/MM/yyyy')
                         ) : (
                           <span>Pick a date</span>
                         )}
@@ -174,8 +285,8 @@ export default function ReportsPage() {
                       <Calendar
                         initialFocus
                         mode="single"
-                        selected={date.to}
-                        onSelect={(d) => setDate({ ...date, to: d! })}
+                        selected={dateRange.to}
+                        onSelect={(d) => { setDateRange({ ...dateRange, to: d! }); setActivePreset(''); }}
                         numberOfMonths={1}
                       />
                     </PopoverContent>
@@ -239,33 +350,187 @@ export default function ReportsPage() {
             </CardContent>
           </Card>
         </TabsContent>
-        <TabsContent value="builder">
+        <TabsContent value="builder" className="mt-6">
           <Card>
             <CardHeader>
               <CardTitle>Report Builder</CardTitle>
               <CardDescription>
-                This section is under construction. Create custom reports by selecting data points and filters.
+                Create custom reports by selecting data points and filters.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-               <div className="flex h-64 items-center justify-center rounded-lg border-2 border-dashed">
-                <p className="text-muted-foreground">Report builder tools will be available here.</p>
-              </div>
+            <CardContent className="space-y-6">
+                <div className="grid gap-6 md:grid-cols-3">
+                    <div className="grid gap-2">
+                        <Label htmlFor="data-source">Data Source</Label>
+                        <Select value={dataSource} onValueChange={setDataSource}>
+                            <SelectTrigger id="data-source">
+                                <SelectValue placeholder="Select data source" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="activities">Activities</SelectItem>
+                                <SelectItem value="students">Students</SelectItem>
+                                <SelectItem value="sponsors">Sponsors</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+
+                <div className="grid gap-2">
+                    <Label>Columns</Label>
+                    <div className="grid grid-cols-2 gap-4 rounded-lg border p-4 md:grid-cols-4">
+                        {reportColumns[dataSource as keyof typeof reportColumns].map(col => (
+                            <div key={col} className="flex items-center gap-2">
+                                <Checkbox id={col} onCheckedChange={(checked) => {
+                                    if(checked) {
+                                        setSelectedColumns([...selectedColumns, col]);
+                                    } else {
+                                        setSelectedColumns(selectedColumns.filter(c => c !== col));
+                                    }
+                                }}/>
+                                <Label htmlFor={col} className="font-normal">{col}</Label>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                 <div className="grid gap-2">
+                    <Label>Filters</Label>
+                    <div className="rounded-lg border p-4">
+                        <p className="text-sm text-muted-foreground">Date range and other filters will be available here.</p>
+                    </div>
+                 </div>
+
             </CardContent>
+            <CardFooter>
+                 <Button onClick={handleGenerateReport}>
+                    <Download className="mr-2 h-4 w-4" />
+                    Generate Report
+                </Button>
+            </CardFooter>
           </Card>
         </TabsContent>
-         <TabsContent value="scheduled">
+         <TabsContent value="scheduled" className="mt-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Scheduled Reports</CardTitle>
-              <CardDescription>
-                This section is under construction. Manage automated reports delivered to your inbox.
-              </CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Scheduled Reports</CardTitle>
+                <CardDescription>
+                  Manage automated reports delivered to your inbox.
+                </CardDescription>
+              </div>
+               <Dialog>
+                <DialogTrigger asChild>
+                    <Button>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Schedule Report
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Schedule New Report</DialogTitle>
+                        <DialogDescription>Configure a new automated report.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="report-name">Report Name</Label>
+                            <Input id="report-name" placeholder="e.g. Weekly Admin Summary" />
+                        </div>
+                         <div className="grid gap-2">
+                            <Label htmlFor="report-type">Report Type</Label>
+                            <Select>
+                                <SelectTrigger id="report-type">
+                                    <SelectValue placeholder="Select a report type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="activity-summary">Activity Summary</SelectItem>
+                                    <SelectItem value="sponsorship-overview">Sponsorship Overview</SelectItem>
+                                    <SelectItem value="student-participation">Student Participation</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="grid gap-2">
+                            <Label htmlFor="frequency">Frequency</Label>
+                            <Select>
+                                <SelectTrigger id="frequency">
+                                    <SelectValue placeholder="Select frequency" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="daily">Daily</SelectItem>
+                                    <SelectItem value="weekly">Weekly</SelectItem>
+                                    <SelectItem value="monthly">Monthly</SelectItem>
+                                    <SelectItem value="quarterly">Quarterly</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="recipients">Recipients</Label>
+                            <Input id="recipients" placeholder="Enter emails, separated by commas" />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit">Save Schedule</Button>
+                    </DialogFooter>
+                </DialogContent>
+               </Dialog>
             </CardHeader>
             <CardContent>
-               <div className="flex h-64 items-center justify-center rounded-lg border-2 border-dashed">
-                <p className="text-muted-foreground">Scheduled reports management will be here.</p>
-              </div>
+               <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Report Name</TableHead>
+                        <TableHead>Frequency</TableHead>
+                        <TableHead>Recipients</TableHead>
+                        <TableHead>Next Run</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {scheduledReports.map(report => (
+                        <TableRow key={report.id}>
+                            <TableCell className="font-medium">{report.name}</TableCell>
+                            <TableCell>{report.frequency}</TableCell>
+                            <TableCell>{report.recipients}</TableCell>
+                            <TableCell>{report.nextRun}</TableCell>
+                            <TableCell className="text-right">
+                               <AlertDialog>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon">
+                                            <MoreHorizontal className="h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem>Edit</DropdownMenuItem>
+                                        <DropdownMenuItem>
+                                            <Send className="mr-2 h-4 w-4" />
+                                            Run Now
+                                        </DropdownMenuItem>
+                                        <AlertDialogTrigger asChild>
+                                            <DropdownMenuItem className="text-red-600">
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                Delete
+                                            </DropdownMenuItem>
+                                        </AlertDialogTrigger>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        This action will permanently delete the scheduled report for "{report.name}".
+                                    </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction>Delete</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                               </AlertDialog>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+               </Table>
             </CardContent>
           </Card>
         </TabsContent>
