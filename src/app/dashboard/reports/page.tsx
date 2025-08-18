@@ -128,6 +128,21 @@ const reportColumns = {
   sponsors: ['Sponsor Name', 'Sponsored Students', 'Join Date', 'Total Donated'],
 };
 
+const sampleData = {
+    activities: [
+        { 'Activity Name': 'Computer Literacy Class', School: 'Kabwe Primary', Category: 'Education', Date: '2024-07-15', Participants: 25 },
+        { 'Activity Name': 'Youth Soccer Practice', School: 'Ndola Sports Complex', Category: 'Sports', Date: '2024-07-14', Participants: 40 },
+    ],
+    students: [
+        { 'Student Name': 'Amina Zulu', 'Sponsorship Status': 'Sponsored', School: 'Kabwe Primary', Grade: 5 },
+        { 'Student Name': 'Bwalya Chanda', 'Sponsorship Status': 'Unsponsored', School: 'Lusaka Secondary', Grade: 9 },
+    ],
+    sponsors: [
+        { 'Sponsor Name': 'John Doe', 'Sponsored Students': 2, 'Join Date': '2023-01-15', 'Total Donated': 'K5,000' },
+        { 'Sponsor Name': 'The Gates Foundation', 'Sponsored Students': 15, 'Join Date': '2021-02-28', 'Total Donated': 'K1,000,000' },
+    ]
+}
+
 const scheduledReports = [
     { id: 1, name: "Weekly Activity Summary", frequency: "Weekly", recipients: "admins@baraka.com", nextRun: "25 Jul 2024" },
     { id: 2, name: "Monthly Sponsorship Report", frequency: "Monthly", recipients: "sponsors@baraka.com", nextRun: "01 Aug 2024" },
@@ -158,6 +173,11 @@ export default function ReportsPage() {
   
   const [dataSource, setDataSource] = React.useState('activities');
   const [selectedColumns, setSelectedColumns] = React.useState<string[]>([]);
+  
+  React.useEffect(() => {
+    // Reset selected columns when data source changes
+    setSelectedColumns([]);
+  }, [dataSource]);
 
   const handleDatePreset = (preset: string) => {
       setActivePreset(preset);
@@ -247,10 +267,26 @@ export default function ReportsPage() {
         });
         return;
     }
+    
     toast({
-        title: 'Report Generated',
-        description: `A report for ${dataSource} with ${selectedColumns.length} columns is ready for download. This is a demo feature.`
+        title: 'Report Generation Started',
+        description: `Your custom ${dataSource} report is being downloaded.`
     });
+
+    const dataToExport = sampleData[dataSource as keyof typeof sampleData].map(row => {
+        const newRow: { [key: string]: any } = {};
+        selectedColumns.forEach(col => {
+            if (row.hasOwnProperty(col)) {
+                newRow[col] = (row as any)[col];
+            }
+        });
+        return newRow;
+    });
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    XLSX.utils.book_append_sheet(wb, ws, `Custom ${dataSource} Report`);
+    XLSX.writeFile(wb, `custom_${dataSource}_report.xlsx`);
   }
 
   return (
@@ -447,12 +483,14 @@ export default function ReportsPage() {
                     <div className="grid grid-cols-2 gap-4 rounded-lg border p-4 md:grid-cols-4">
                         {reportColumns[dataSource as keyof typeof reportColumns].map(col => (
                             <div key={col} className="flex items-center gap-2">
-                                <Checkbox id={col} onCheckedChange={(checked) => {
-                                    if(checked) {
-                                        setSelectedColumns([...selectedColumns, col]);
-                                    } else {
-                                        setSelectedColumns(selectedColumns.filter(c => c !== col));
-                                    }
+                                <Checkbox id={col} 
+                                    checked={selectedColumns.includes(col)}
+                                    onCheckedChange={(checked) => {
+                                        if(checked) {
+                                            setSelectedColumns([...selectedColumns, col]);
+                                        } else {
+                                            setSelectedColumns(selectedColumns.filter(c => c !== col));
+                                        }
                                 }}/>
                                 <Label htmlFor={col} className="font-normal">{col}</Label>
                             </div>
