@@ -235,6 +235,11 @@ export default function StudentsPage() {
         setSelectedStudent(null);
     }
 
+    const handleRemoveSponsorship = (student: Student) => {
+        setStudents(students.map(s => s.id === student.id ? {...s, status: 'Unsponsored', sponsor: null } : s));
+        toast({ title: 'Sponsorship Removed', description: `${student.name} is no longer sponsored.` });
+    };
+
     const handleExport = () => {
         const csvHeader = "ID,Name,Level,School,Grade,Status,Sponsor\n";
         const csvRows = students.map(s => 
@@ -379,9 +384,15 @@ export default function StudentsPage() {
                             <Edit className="mr-2 h-4 w-4" /> Edit Student
                         </DropdownMenuItem>
                          <DropdownMenuSeparator />
-                        <DropdownMenuItem onSelect={() => openDialog('sponsor', student)} disabled={student.status === 'Sponsored'}>
-                            <DollarSign className="mr-2 h-4 w-4" /> Sponsor Student
-                        </DropdownMenuItem>
+                         {student.status === 'Sponsored' ? (
+                            <DropdownMenuItem onSelect={() => handleRemoveSponsorship(student)}>
+                                <UserX className="mr-2 h-4 w-4" /> Remove Sponsorship
+                            </DropdownMenuItem>
+                         ) : (
+                            <DropdownMenuItem onSelect={() => openDialog('sponsor', student)}>
+                                <DollarSign className="mr-2 h-4 w-4" /> Sponsor Student
+                            </DropdownMenuItem>
+                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
