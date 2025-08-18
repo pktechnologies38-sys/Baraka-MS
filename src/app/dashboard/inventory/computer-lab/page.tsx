@@ -14,7 +14,6 @@ import {
   FileUp,
   Edit,
   Trash2,
-  Tool,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -389,7 +388,7 @@ export default function ComputerLabPage() {
                                             <User className="mr-2 h-4 w-4" /> Assign
                                         </DropdownMenuItem>
                                         <DropdownMenuItem>
-                                            <Tool className="mr-2 h-4 w-4" /> Mark for Repair
+                                            <Wrench className="mr-2 h-4 w-4" /> Mark for Repair
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem className="text-red-600" onSelect={() => handleDelete(device)}>
@@ -420,4 +419,3 @@ export default function ComputerLabPage() {
         </div>
     );
 }
-
