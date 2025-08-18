@@ -66,7 +66,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const kpiData = [
   { title: 'Active Projects', value: '4', icon: Briefcase, color: 'text-blue-500' },
-  { title: 'Total Budget', value: '$125,500', icon: DollarSign, color: 'text-green-500' },
+  { title: 'Total Budget', value: 'K3,137,500', icon: DollarSign, color: 'text-green-500' },
   { title: 'Projects Completed', value: '12', icon: CheckCircle, color: 'text-purple-500' },
   { title: 'Community Impact', value: '5,000+ People', icon: Users, color: 'text-yellow-500' },
 ];
@@ -80,8 +80,8 @@ const initialProjects = [
     status: 'In Progress',
     statusColor: 'bg-blue-100 text-blue-800',
     progress: 65,
-    budget: 50000,
-    spent: 32500,
+    budget: 1250000,
+    spent: 812500,
     teamSize: 12,
     imageUrl: 'https://placehold.co/600x400.png',
     aiHint: 'construction school',
@@ -99,8 +99,8 @@ const initialProjects = [
     status: 'Completed',
     statusColor: 'bg-green-100 text-green-800',
     progress: 100,
-    budget: 15000,
-    spent: 14800,
+    budget: 375000,
+    spent: 370000,
     teamSize: 5,
     imageUrl: 'https://placehold.co/600x400.png',
     aiHint: 'water well',
@@ -117,8 +117,8 @@ const initialProjects = [
     status: 'In Progress',
     statusColor: 'bg-blue-100 text-blue-800',
     progress: 30,
-    budget: 8500,
-    spent: 2500,
+    budget: 212500,
+    spent: 62500,
     teamSize: 4,
     imageUrl: 'https://placehold.co/600x400.png',
     aiHint: 'classroom furniture',
@@ -136,8 +136,8 @@ const initialProjects = [
     status: 'Planning',
     statusColor: 'bg-yellow-100 text-yellow-800',
     progress: 10,
-    budget: 35000,
-    spent: 1000,
+    budget: 875000,
+    spent: 25000,
     teamSize: 3,
     imageUrl: 'https://placehold.co/600x400.png',
     aiHint: 'solar panels',
@@ -188,7 +188,7 @@ function ProjectForm({ project, onSave, onCancel }: { project?: Project | null, 
                     </Select>
                 </div>
                 <div className="grid gap-2">
-                    <Label htmlFor="budget">Budget (USD)</Label>
+                    <Label htmlFor="budget">Budget (ZMW)</Label>
                     <Input id="budget" type="number" value={formData.budget} onChange={e => setFormData({...formData, budget: Number(e.target.value)})} required />
                 </div>
             </div>
@@ -383,7 +383,7 @@ export default function ProjectsPage() {
                                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                                     <div className="flex items-center gap-2">
                                         <DollarSign className="h-4 w-4" />
-                                        <span>{`$${project.spent.toLocaleString()} / $${project.budget.toLocaleString()}`}</span>
+                                        <span>{`K${project.spent.toLocaleString()} / K${project.budget.toLocaleString()}`}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Users className="h-4 w-4" />
@@ -428,7 +428,7 @@ export default function ProjectsPage() {
                     <Card>
                         <CardHeader className="pb-2">
                            <CardDescription>BUDGET</CardDescription>
-                           <CardTitle className="text-2xl">${selectedProject.spent.toLocaleString()} / ${selectedProject.budget.toLocaleString()}</CardTitle>
+                           <CardTitle className="text-2xl">K{selectedProject.spent.toLocaleString()} / K{selectedProject.budget.toLocaleString()}</CardTitle>
                         </CardHeader>
                         <CardContent>
                              <Progress value={(selectedProject.spent / selectedProject.budget) * 100} />
