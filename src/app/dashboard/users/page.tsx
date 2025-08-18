@@ -5,6 +5,10 @@ import * as React from 'react';
 import {
   MoreHorizontal,
   PlusCircle,
+  Shield,
+  Eye,
+  Edit,
+  Trash2,
 } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -22,6 +26,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -105,6 +110,19 @@ const initialUsers = [
   },
 ];
 
+const rolePermissions = {
+    'Admin': ['View/Edit All Pages', 'Manage Users', 'Manage Settings', 'Manage Projects', 'Manage Finances'],
+    'Coordinator': ['View Dashboard', 'Manage Students', 'Manage Activities', 'View Reports'],
+    'Sponsor': ['View Sponsored Students', 'View Updates'],
+    'Volunteer': ['View Assigned Activities', 'Log Hours'],
+    'Teacher': ['View Students', 'Manage Grades', 'View Activities'],
+    'Education Manager': ['Manage Students', 'Manage Teachers', 'Manage Activities', 'View Reports'],
+    'Operations Manager': ['Manage Projects', 'Manage Inventory', 'View Reports'],
+    'Deputy Education Manager': ['Assist Education Manager', 'View Students', 'View Activities'],
+    'HR/Sponsorship Manager': ['Manage Sponsors', 'Manage Users', 'View Students'],
+    'Director': ['View All Pages', 'View Reports', 'Manage Finances'],
+};
+
 type User = (typeof initialUsers)[0];
 
 function UserForm({ user, onSave, onCancel }: { user?: User | null, onSave: (user: Omit<User, 'id' | 'avatarUrl' | 'fallback'>) => void, onCancel: () => void }) {
@@ -164,6 +182,7 @@ export default function UsersPage() {
   const [isAddUserDialogOpen, setIsAddUserDialogOpen] = React.useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [isViewDialogOpen, setIsViewDialogOpen] = React.useState(false);
   const { toast } = useToast();
 
   const handleAddUser = (newUser: Omit<User, 'id' | 'avatarUrl' | 'fallback'>) => {
@@ -190,14 +209,11 @@ export default function UsersPage() {
     toast({ variant: 'destructive', title: "User Deleted", description: "The user has been permanently removed." });
   };
 
-  const openEditDialog = (user: User) => {
+  const openDialog = (dialog: 'view' | 'edit' | 'delete', user: User) => {
     setSelectedUser(user);
-    setIsEditDialogOpen(true);
-  }
-
-  const openDeleteDialog = (user: User) => {
-    setSelectedUser(user);
-    setIsDeleteDialogOpen(true);
+    if(dialog === 'view') setIsViewDialogOpen(true);
+    if(dialog === 'edit') setIsEditDialogOpen(true);
+    if(dialog === 'delete') setIsDeleteDialogOpen(true);
   }
 
   return (
@@ -254,9 +270,19 @@ export default function UsersPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem onSelect={() => openEditDialog(user)}>Edit</DropdownMenuItem>
-                        <DropdownMenuItem>View Details</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive" onSelect={() => openDeleteDialog(user)}>Delete</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openDialog('view', user)}>
+                          <Eye className="mr-2 h-4 w-4" />
+                          View Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openDialog('edit', user)}>
+                          <Edit className="mr-2 h-4 w-4" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-red-600" onSelect={() => openDialog('delete', user)}>
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -290,6 +316,48 @@ export default function UsersPage() {
             </DialogDescription>
           </DialogHeader>
           <UserForm user={selectedUser} onSave={handleEditUser} onCancel={() => setIsEditDialogOpen(false)} />
+        </DialogContent>
+      </Dialog>
+
+      {/* View User Dialog */}
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>User Profile</DialogTitle>
+          </DialogHeader>
+          {selectedUser && (
+             <div className="space-y-4 py-4">
+                <div className="flex items-center gap-4">
+                    <Avatar className="h-24 w-24 border">
+                        <AvatarImage src={selectedUser.avatarUrl} alt={selectedUser.name} data-ai-hint="avatar"/>
+                        <AvatarFallback>{selectedUser.fallback}</AvatarFallback>
+                    </Avatar>
+                    <div className="grid gap-1">
+                        <h2 className="text-2xl font-bold">{selectedUser.name}</h2>
+                        <p className="text-muted-foreground">{selectedUser.email}</p>
+                        <Badge variant="secondary" className="w-fit">{selectedUser.role}</Badge>
+                    </div>
+                </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-base">
+                            <Shield className="h-5 w-5" />
+                            Role Permissions
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                            {(rolePermissions[selectedUser.role as keyof typeof rolePermissions] || []).map((permission) => (
+                                <li key={permission}>{permission}</li>
+                            ))}
+                        </ul>
+                    </CardContent>
+                </Card>
+            </div>
+          )}
+           <DialogFooter>
+                <Button variant="outline" onClick={() => setIsViewDialogOpen(false)}>Close</Button>
+            </DialogFooter>
         </DialogContent>
       </Dialog>
       
