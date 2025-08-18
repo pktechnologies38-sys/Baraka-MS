@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -17,6 +18,11 @@ import {
   Users,
   UserCog,
   Bell,
+  Package,
+  Computer,
+  FlaskConical,
+  BookOpen,
+  ChevronDown,
 } from 'lucide-react';
 
 import {
@@ -31,6 +37,9 @@ import {
   SidebarInset,
   SidebarTrigger,
   useSidebar,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -44,6 +53,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Logo } from '@/components/ui/logo';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutGrid, label: 'Dashboard' },
@@ -97,6 +108,54 @@ function AppSidebar() {
               </Link>
             </SidebarMenuItem>
           ))}
+          {/* Inventory Collapsible Menu */}
+           <Collapsible asChild>
+                <SidebarMenuItem>
+                  <CollapsibleTrigger asChild>
+                     <SidebarMenuButton
+                      className="group/button justify-between"
+                      tooltip={{
+                        children: 'Inventory',
+                        className: open ? 'hidden' : '',
+                      }}
+                     >
+                        <div className="flex items-center gap-2">
+                           <Package />
+                           <span>Inventory</span>
+                        </div>
+                        <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]/button:rotate-180" />
+                     </SidebarMenuButton>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent asChild>
+                    <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                            <Link href="/dashboard/inventory/computer-lab">
+                                <SidebarMenuSubButton isActive={pathname === '/dashboard/inventory/computer-lab'}>
+                                    <Computer />
+                                    <span>Computer Lab</span>
+                                </SidebarMenuSubButton>
+                            </Link>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <Link href="/dashboard/inventory/science-lab">
+                                <SidebarMenuSubButton isActive={pathname === '/dashboard/inventory/science-lab'}>
+                                    <FlaskConical />
+                                    <span>Science Lab</span>
+                                </SidebarMenuSubButton>
+                            </Link>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <Link href="/dashboard/inventory/library">
+                                <SidebarMenuSubButton isActive={pathname === '/dashboard/inventory/library'}>
+                                    <BookOpen />
+                                    <span>Library</span>
+                                </SidebarMenuSubButton>
+                            </Link>
+                        </SidebarMenuSubItem>
+                    </SidebarMenuSub>
+                  </CollapsibleContent>
+                </SidebarMenuItem>
+            </Collapsible>
             <SidebarMenuItem>
                  <Link href="/">
                     <SidebarMenuButton tooltip={{ children: "Log out", className: open ? "hidden" : ""}}>
@@ -115,7 +174,7 @@ function AppSidebar() {
               className="h-auto w-full justify-start gap-3 p-2 text-left"
             >
               <Avatar className="h-8 w-8">
-                <AvatarImage src="https://placehold.co/40x40" alt="Admin" />
+                <AvatarImage src="https://placehold.co/40x40" alt="Admin" data-ai-hint="person" />
                 <AvatarFallback>AD</AvatarFallback>
               </Avatar>
               <div className="flex flex-col items-start overflow-hidden duration-200 group-data-[collapsible=icon]:w-0">
