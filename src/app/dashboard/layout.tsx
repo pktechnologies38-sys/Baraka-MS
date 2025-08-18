@@ -75,7 +75,7 @@ function AppSidebar() {
             <Logo className="h-5 w-5" />
           </div>
           <span className="duration-200 group-data-[collapsible=icon]:-translate-x-24 group-data-[collapsible=icon]:opacity-0">
-            Baraka Connect
+            Baraka MS
           </span>
         </Link>
       </SidebarHeader>

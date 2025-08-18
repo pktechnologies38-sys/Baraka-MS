@@ -81,7 +81,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Logo className="h-8 w-8" />
           </div>
-          <CardTitle className="font-headline text-3xl">Baraka Connect</CardTitle>
+          <CardTitle className="font-headline text-3xl">Baraka MS</CardTitle>
           <CardDescription>
             Sign in to access the management portal
           </CardDescription>

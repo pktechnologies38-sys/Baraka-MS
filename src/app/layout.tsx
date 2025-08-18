@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'Baraka Connect',
+  title: 'Baraka MS',
   description:
     'Management system for Baraka Zambia to connect sponsors, students, and operations.',
 };
