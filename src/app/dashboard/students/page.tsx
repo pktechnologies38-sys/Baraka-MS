@@ -123,6 +123,25 @@ const initialStudents = [
   },
 ];
 
+const initialSponsors = [
+  {
+    id: 1,
+    name: 'John Doe',
+  },
+  {
+    id: 2,
+    name: 'Jane Smith',
+  },
+  {
+    id: 3,
+    name: 'William Kim',
+  },
+  {
+    id: 4,
+    name: 'The Gates Foundation',
+  },
+];
+
 type Student = (typeof initialStudents)[0];
 
 const zambianUniversities = [
@@ -172,6 +191,7 @@ export default function StudentsPage() {
     const [searchTerm, setSearchTerm] = React.useState('');
     const [statusFilters, setStatusFilters] = React.useState<string[]>([]);
     const [schoolFilters, setSchoolFilters] = React.useState<string[]>([]);
+    const [selectedSponsor, setSelectedSponsorInDialog] = React.useState<string>('');
 
     const uniqueSchools = [...new Set(initialStudents.map(s => s.school))];
 
@@ -209,7 +229,10 @@ export default function StudentsPage() {
         setSelectedStudent(student);
         if (dialog === 'view') setIsViewDialogOpen(true);
         if (dialog === 'edit') setIsAddEditDialogOpen(true);
-        if (dialog === 'sponsor') setIsSponsorDialogOpen(true);
+        if (dialog === 'sponsor') {
+            setSelectedSponsorInDialog('');
+            setIsSponsorDialogOpen(true);
+        }
     };
     
     const handleSaveStudent = (formData: Omit<Student, 'id' | 'avatarUrl' | 'fallback' | 'sponsor'>) => {
@@ -227,12 +250,16 @@ export default function StudentsPage() {
         setSelectedStudent(null);
     };
 
-    const handleSponsor = (sponsorName: string) => {
-        if(!selectedStudent) return;
-        setStudents(students.map(s => s.id === selectedStudent.id ? {...s, status: 'Sponsored', sponsor: sponsorName } : s));
-        toast({ title: 'Student Sponsored!', description: `${selectedStudent.name} is now sponsored by ${sponsorName}.` });
+    const handleSponsor = () => {
+        if(!selectedStudent || !selectedSponsor) {
+            toast({ variant: 'destructive', title: 'Sponsorship Failed', description: 'Please select a sponsor.' });
+            return;
+        }
+        setStudents(students.map(s => s.id === selectedStudent.id ? {...s, status: 'Sponsored', sponsor: selectedSponsor } : s));
+        toast({ title: 'Student Sponsored!', description: `${selectedStudent.name} is now sponsored by ${selectedSponsor}.` });
         setIsSponsorDialogOpen(false);
         setSelectedStudent(null);
+        setSelectedSponsorInDialog('');
     }
 
     const handleRemoveSponsorship = (student: Student) => {
@@ -458,7 +485,7 @@ export default function StudentsPage() {
       </Dialog>
       
       {/* Sponsor Student Dialog */}
-      <Dialog open={isSponsorDialogOpen} onOpenChange={(open) => { setIsSponsorDialogOpen(open); if(!open) setSelectedStudent(null); }}>
+        <Dialog open={isSponsorDialogOpen} onOpenChange={(open) => { if (!open) setSelectedStudent(null); setIsSponsorDialogOpen(open); }}>
           <DialogContent className="sm:max-w-md">
               <DialogHeader>
                   <DialogTitle>Sponsor {selectedStudent?.name}</DialogTitle>
@@ -467,12 +494,21 @@ export default function StudentsPage() {
                   </DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-2">
-                  <Label htmlFor="sponsor-name">Sponsor's Full Name</Label>
-                  <Input id="sponsor-name" placeholder="e.g. Jane Doe" />
+                  <Label htmlFor="sponsor-name">Sponsor</Label>
+                  <Select value={selectedSponsor} onValueChange={setSelectedSponsorInDialog}>
+                      <SelectTrigger id="sponsor-name">
+                          <SelectValue placeholder="Select a sponsor" />
+                      </SelectTrigger>
+                      <SelectContent>
+                          {initialSponsors.map(sponsor => (
+                              <SelectItem key={sponsor.id} value={sponsor.name}>{sponsor.name}</SelectItem>
+                          ))}
+                      </SelectContent>
+                  </Select>
               </div>
               <DialogFooter>
                   <Button variant="outline" onClick={() => setIsSponsorDialogOpen(false)}>Cancel</Button>
-                  <Button onClick={() => handleSponsor((document.getElementById('sponsor-name') as HTMLInputElement)?.value || 'Anonymous')}>Confirm Sponsorship</Button>
+                  <Button onClick={handleSponsor}>Confirm Sponsorship</Button>
               </DialogFooter>
           </DialogContent>
       </Dialog>
@@ -553,3 +589,5 @@ function StudentForm({ student, onSave, onCancel }: { student?: Student | null, 
         </form>
     );
 }
+
+    
