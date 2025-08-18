@@ -71,7 +71,11 @@ const initialActivities = [
     categoryColor: 'bg-green-100 text-green-800',
     date: '2024-01-15',
     description: 'Weekly environmental club meeting focusing on recycling and waste management',
-    participants: 0,
+    facilitator: 'Admin User',
+    children: 25,
+    teachers: 2,
+    adults: 3,
+    grades: '4-6',
     icon: Users,
   },
   {
@@ -82,7 +86,11 @@ const initialActivities = [
     categoryColor: 'bg-purple-100 text-purple-800',
     date: '2024-01-14',
     description: 'Introduction to basic computer skills and internet safety',
-    participants: 34,
+    facilitator: 'Jane Doe',
+    children: 30,
+    teachers: 4,
+    adults: 0,
+    grades: '10-12',
     icon: TrendingUp,
   },
    {
@@ -93,7 +101,11 @@ const initialActivities = [
     categoryColor: 'bg-blue-100 text-blue-800',
     date: '2024-01-12',
     description: 'A dedicated hour for students to read and borrow books.',
-    participants: 18,
+    facilitator: 'John Phiri',
+    children: 18,
+    teachers: 1,
+    adults: 0,
+    grades: '1-7',
     icon: BookOpen,
   },
   {
@@ -104,7 +116,11 @@ const initialActivities = [
     categoryColor: 'bg-orange-100 text-orange-800',
     date: '2024-01-11',
     description: 'Weekly soccer practice for the youth team.',
-    participants: 40,
+    facilitator: 'Coach Banda',
+    children: 40,
+    teachers: 0,
+    adults: 2,
+    grades: 'U-15',
     icon: Users,
   },
 ];
@@ -118,6 +134,11 @@ function ActivityForm({ activity, onSave, onCancel }: { activity?: Activity | nu
         school: activity?.school || '',
         date: activity?.date || new Date().toISOString().split('T')[0],
         description: activity?.description || '',
+        facilitator: activity?.facilitator || '',
+        children: activity?.children || 0,
+        teachers: activity?.teachers || 0,
+        adults: activity?.adults || 0,
+        grades: activity?.grades || '',
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -126,7 +147,7 @@ function ActivityForm({ activity, onSave, onCancel }: { activity?: Activity | nu
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form onSubmit={handleSubmit} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
             <div className="grid gap-2">
                 <Label htmlFor="title">Activity Title</Label>
                 <Input id="title" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required />
@@ -153,15 +174,39 @@ function ActivityForm({ activity, onSave, onCancel }: { activity?: Activity | nu
                     <Input id="date" type="date" value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} required />
                 </div>
             </div>
+            <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="school">School / Location</Label>
+                    <Input id="school" value={formData.school} onChange={e => setFormData({...formData, school: e.target.value})} required />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="facilitator">Facilitator</Label>
+                    <Input id="facilitator" value={formData.facilitator} onChange={e => setFormData({...formData, facilitator: e.target.value})} required />
+                </div>
+            </div>
+            <div className="grid grid-cols-3 gap-4">
+                 <div className="grid gap-2">
+                    <Label htmlFor="children">No. of Children</Label>
+                    <Input id="children" type="number" value={formData.children} onChange={e => setFormData({...formData, children: Number(e.target.value)})} />
+                </div>
+                 <div className="grid gap-2">
+                    <Label htmlFor="teachers">No. of Teachers</Label>
+                    <Input id="teachers" type="number" value={formData.teachers} onChange={e => setFormData({...formData, teachers: Number(e.target.value)})} />
+                </div>
+                 <div className="grid gap-2">
+                    <Label htmlFor="adults">Adult Community Members</Label>
+                    <Input id="adults" type="number" value={formData.adults} onChange={e => setFormData({...formData, adults: Number(e.target.value)})} />
+                </div>
+            </div>
             <div className="grid gap-2">
-                <Label htmlFor="school">School / Location</Label>
-                <Input id="school" value={formData.school} onChange={e => setFormData({...formData, school: e.target.value})} required />
+                <Label htmlFor="grades">Grades / Groups Involved</Label>
+                <Input id="grades" value={formData.grades} onChange={e => setFormData({...formData, grades: e.target.value})} placeholder="e.g. 5-7 or U-17 Girls" />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="description">Description</Label>
                 <Textarea id="description" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} placeholder="Briefly describe the activity." />
             </div>
-             <DialogFooter>
+             <DialogFooter className="pt-4">
                 <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
                 <Button type="submit">Save Activity</Button>
             </DialogFooter>
@@ -175,7 +220,7 @@ export default function ActivitiesPage() {
   const [selectedActivity, setSelectedActivity] = React.useState<Activity | null>(null);
   const [isAddEditDialogOpen, setIsAddEditDialogOpen] = React.useState(false);
 
-  const handleSaveActivity = (formData: Omit<Activity, 'id' | 'icon' | 'categoryColor' | 'participants'>) => {
+  const handleSaveActivity = (formData: Omit<Activity, 'id' | 'icon' | 'categoryColor'>) => {
     const categoryColors: { [key: string]: string } = {
         Club: 'bg-green-100 text-green-800',
         Workshop: 'bg-purple-100 text-purple-800',
@@ -211,7 +256,6 @@ export default function ActivitiesPage() {
       const newActivity: Activity = {
         ...formData,
         id: Date.now(),
-        participants: 0,
         categoryColor: categoryColors[formData.category] || categoryColors['Other'],
         icon: icons[formData.category] || icons['Other'],
       };
@@ -223,9 +267,9 @@ export default function ActivitiesPage() {
   };
   
   const handleExport = () => {
-    const csvHeader = "ID,Title,School,Category,Date,Description,Participants\n";
+    const csvHeader = "ID,Title,School,Category,Date,Description,Facilitator,Children,Teachers,Adults,Grades\n";
     const csvRows = activities.map(a => 
-        [a.id, `"${a.title}"`, `"${a.school}"`, a.category, a.date, `"${a.description}"`, a.participants].join(',')
+        [a.id, `"${a.title}"`, `"${a.school}"`, a.category, a.date, `"${a.description}"`, `"${a.facilitator}"`, a.children, a.teachers, a.adults, `"${a.grades}"`].join(',')
     ).join('\n');
     const csvContent = csvHeader + csvRows;
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -252,6 +296,10 @@ export default function ActivitiesPage() {
   const openEditDialog = (activity: Activity) => {
     setSelectedActivity(activity);
     setIsAddEditDialogOpen(true);
+  }
+
+  const totalParticipants = (activity: Activity) => {
+    return activity.children + activity.teachers + activity.adults;
   }
 
   return (
@@ -348,10 +396,10 @@ export default function ActivitiesPage() {
                 </div>
               </div>
               <p className="text-sm text-muted-foreground flex-1">{item.description}</p>
-              {item.participants > 0 && (
+              {totalParticipants(item) > 0 && (
                  <div className="flex items-center gap-2 text-sm font-medium">
                   <Users className="h-4 w-4" />
-                  <span>{item.participants} participants</span>
+                  <span>{totalParticipants(item)} participants</span>
                 </div>
               )}
             </CardContent>
@@ -359,7 +407,7 @@ export default function ActivitiesPage() {
         ))}
       </div>
       <Dialog open={isAddEditDialogOpen} onOpenChange={(open) => { setIsAddEditDialogOpen(open); if (!open) setSelectedActivity(null); }}>
-          <DialogContent>
+          <DialogContent className="sm:max-w-xl">
               <DialogHeader>
                   <DialogTitle>{selectedActivity ? 'Edit Activity' : 'Add New Activity'}</DialogTitle>
                   <DialogDescription>
