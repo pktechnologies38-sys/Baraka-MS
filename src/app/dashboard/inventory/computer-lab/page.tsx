@@ -14,6 +14,8 @@ import {
   FileUp,
   Edit,
   Trash2,
+  FileText,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -61,6 +63,9 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 
 const initialInventory = [
   {
@@ -268,6 +273,58 @@ export default function ComputerLabPage() {
       }
     };
     
+    const handleExport = (type: 'PDF' | 'Excel') => {
+        toast({
+            title: `Exporting to ${type}`,
+            description: `Your inventory is being exported.`,
+        });
+
+        const columns = ["Asset Tag", "Device Name", "Type", "Assigned To", "Condition", "Purchase Date", "Notes"];
+        const rows = filteredInventory.map(device => [
+            device.assetTag,
+            device.name,
+            device.type,
+            device.assignedTo,
+            device.condition,
+            device.purchaseDate,
+            device.notes
+        ]);
+
+        if (type === 'PDF') {
+            const doc = new jsPDF();
+            doc.setFontSize(18);
+            doc.text('Computer Lab Inventory', 14, 22);
+            doc.setFontSize(11);
+            doc.setTextColor(100);
+            const dateStr = `Report generated on: ${new Date().toLocaleDateString()}`;
+            doc.text(dateStr, 14, 30);
+
+            autoTable(doc, {
+                startY: 40,
+                head: [columns],
+                body: rows,
+                theme: 'striped',
+                headStyles: { fillColor: [37, 99, 235] },
+            });
+            doc.save('computer-lab-inventory.pdf');
+        } else if (type === 'Excel') {
+            const worksheet = XLSX.utils.json_to_sheet(
+                filteredInventory.map(d => ({
+                    "Asset Tag": d.assetTag,
+                    "Device Name": d.name,
+                    "Type": d.type,
+                    "Assigned To": d.assignedTo,
+                    "Condition": d.condition,
+                    "Purchase Date": d.purchaseDate,
+                    "Notes": d.notes,
+                }))
+            );
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Inventory');
+            XLSX.writeFile(workbook, 'computer-lab-inventory.xlsx');
+        }
+    };
+
     const toggleFilter = (filterList: string[], setFilterList: React.Dispatch<React.SetStateAction<string[]>>, value: string) => {
         setFilterList(
             filterList.includes(value)
@@ -284,14 +341,28 @@ export default function ComputerLabPage() {
                 <p className="text-muted-foreground">Track and manage all computer equipment.</p>
                 </div>
                 <div className="flex gap-2">
-                <Button variant="outline">
-                    <FileUp className="h-4 w-4" />
-                    Export
-                </Button>
-                <Button onClick={() => { setSelectedDevice(null); setIsAddEditDialogOpen(true); }}>
-                    <PlusCircle className="h-4 w-4" />
-                    Add Device
-                </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline">
+                                <FileUp className="h-4 w-4" />
+                                Export
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => handleExport('PDF')}>
+                                <FileText className="mr-2 h-4 w-4" />
+                                Export to PDF
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => handleExport('Excel')}>
+                                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                                Export to Excel
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button onClick={() => { setSelectedDevice(null); setIsAddEditDialogOpen(true); }}>
+                        <PlusCircle className="h-4 w-4" />
+                        Add Device
+                    </Button>
                 </div>
             </div>
 
