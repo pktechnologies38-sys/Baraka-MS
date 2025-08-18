@@ -34,6 +34,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
@@ -216,6 +217,35 @@ export default function ProjectsPage() {
     const [isViewDialogOpen, setIsViewDialogOpen] = React.useState(false);
     const [isTeamDialogOpen, setIsTeamDialogOpen] = React.useState(false);
 
+    const [searchTerm, setSearchTerm] = React.useState('');
+    const [statusFilters, setStatusFilters] = React.useState<string[]>([]);
+    const [categoryFilters, setCategoryFilters] = React.useState<string[]>([]);
+    
+    const uniqueStatuses = [...new Set(initialProjects.map(p => p.status))];
+    const uniqueCategories = [...new Set(initialProjects.map(p => p.category))];
+    
+    const toggleFilter = (filterList: string[], setFilterList: React.Dispatch<React.SetStateAction<string[]>>, value: string) => {
+        const newFilterList = filterList.includes(value)
+            ? filterList.filter(item => item !== value)
+            : [...filterList, value];
+        setFilterList(newFilterList);
+    };
+    
+    const filteredProjects = React.useMemo(() => {
+        return projects.filter(project => {
+            const searchLower = searchTerm.toLowerCase();
+            const matchesSearch = 
+                project.title.toLowerCase().includes(searchLower) ||
+                project.location.toLowerCase().includes(searchLower) ||
+                project.category.toLowerCase().includes(searchLower);
+
+            const matchesStatus = statusFilters.length === 0 || statusFilters.includes(project.status);
+            const matchesCategory = categoryFilters.length === 0 || categoryFilters.includes(project.category);
+
+            return matchesSearch && matchesStatus && matchesCategory;
+        });
+    }, [projects, searchTerm, statusFilters, categoryFilters]);
+
     const openDialog = (dialog: 'view' | 'edit' | 'team' | 'delete', project: Project) => {
         setSelectedProject(project);
         if (dialog === 'view') setIsViewDialogOpen(true);
@@ -301,12 +331,35 @@ export default function ProjectsPage() {
                             type="search"
                             placeholder="Search projects..."
                             className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
-                    <Button variant="outline" className="gap-2">
-                        <Filter className="h-4 w-4" />
-                        Filter
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="gap-2">
+                            <Filter className="h-4 w-4" />
+                            Filter
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+                        <DropdownMenuSeparator/>
+                        {uniqueStatuses.map(status => (
+                            <DropdownMenuCheckboxItem key={status} checked={statusFilters.includes(status)} onCheckedChange={() => toggleFilter(statusFilters, setStatusFilters, status)}>
+                                {status}
+                            </DropdownMenuCheckboxItem>
+                        ))}
+                         <DropdownMenuSeparator/>
+                         <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
+                         <DropdownMenuSeparator/>
+                         {uniqueCategories.map(cat => (
+                            <DropdownMenuCheckboxItem key={cat} checked={categoryFilters.includes(cat)} onCheckedChange={() => toggleFilter(categoryFilters, setCategoryFilters, cat)}>
+                                {cat}
+                            </DropdownMenuCheckboxItem>
+                         ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                      <div className="flex items-center rounded-md bg-secondary p-1">
                         <Button variant="ghost" size="icon" className="h-8 w-8 bg-background shadow"><LayoutGrid className="h-4 w-4"/></Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8"><List className="h-4 w-4"/></Button>
@@ -315,7 +368,7 @@ export default function ProjectsPage() {
             </CardHeader>
             <CardContent>
                  <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
-                    {projects.map((project, index) => (
+                    {filteredProjects.map((project, index) => (
                       <Card key={index} className="flex flex-col overflow-hidden">
                         <CardHeader className="p-0">
                            <div className="relative">
