@@ -81,6 +81,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 
 
 const kpiData = [
@@ -131,6 +134,20 @@ const scheduledReports = [
     { id: 3, name: "Quarterly Financial Overview", frequency: "Quarterly", recipients: "board@baraka.com", nextRun: "15 Sep 2024" }
 ]
 
+const sponsorshipData = [
+  { month: 'January', sponsored: 18, new: 5 },
+  { month: 'February', sponsored: 20, new: 7 },
+  { month: 'March', sponsored: 22, new: 6 },
+  { month: 'April', sponsored: 27, new: 10 },
+  { month: 'May', sponsored: 25, new: 8 },
+  { month: 'June', sponsored: 32, new: 12 },
+];
+
+const genderData = [
+  { gender: 'Female', count: 275 },
+  { gender: 'Male', count: 200 },
+];
+
 export default function ReportsPage() {
   const [dateRange, setDateRange] = React.useState({
     from: startOfMonth(new Date()),
@@ -164,11 +181,61 @@ export default function ReportsPage() {
       }
   }
 
-  const handleExport = (type: string) => {
+  const handleExport = (type: 'PDF' | 'Excel') => {
     toast({
       title: `${type} Export Started`,
-      description: `Your report is being generated and will be downloaded shortly. This is a demo feature.`,
+      description: `Your report is being generated and will be downloaded shortly.`,
     });
+
+    if (type === 'PDF') {
+      const doc = new jsPDF();
+      
+      doc.setFontSize(18);
+      doc.text('Analytics Report', 14, 22);
+      doc.setFontSize(11);
+      doc.setTextColor(100);
+      const dateString = `Date Range: ${format(dateRange.from, 'dd/MM/yyyy')} - ${format(dateRange.to, 'dd/MM/yyyy')}`;
+      doc.text(dateString, 14, 30);
+
+      autoTable(doc, {
+        startY: 40,
+        head: [['Metric', 'Value']],
+        body: kpiData.map(kpi => [kpi.title, kpi.value]),
+        theme: 'striped',
+        headStyles: { fillColor: [37, 99, 235] },
+      });
+
+      autoTable(doc, {
+        startY: (doc as any).lastAutoTable.finalY + 10,
+        head: [['Month', 'Total Sponsored', 'New Sponsors']],
+        body: sponsorshipData.map(d => [d.month, d.sponsored, d.new]),
+        theme: 'striped',
+        headStyles: { fillColor: [37, 99, 235] },
+      });
+
+      autoTable(doc, {
+        startY: (doc as any).lastAutoTable.finalY + 10,
+        head: [['Gender', 'Count']],
+        body: genderData.map(d => [d.gender, d.count]),
+        theme: 'striped',
+        headStyles: { fillColor: [37, 99, 235] },
+      });
+
+      doc.save('analytics-report.pdf');
+    } else if (type === 'Excel') {
+      const wb = XLSX.utils.book_new();
+
+      const kpiSheet = XLSX.utils.json_to_sheet(kpiData.map(kpi => ({ Metric: kpi.title, Value: kpi.value, Change: kpi.change, Subtext: kpi.subtext })));
+      XLSX.utils.book_append_sheet(wb, kpiSheet, 'KPIs');
+
+      const sponsorshipSheet = XLSX.utils.json_to_sheet(sponsorshipData);
+      XLSX.utils.book_append_sheet(wb, sponsorshipSheet, 'Sponsorship Trends');
+      
+      const genderSheet = XLSX.utils.json_to_sheet(genderData);
+      XLSX.utils.book_append_sheet(wb, genderSheet, 'Gender Distribution');
+      
+      XLSX.writeFile(wb, 'analytics-report.xlsx');
+    }
   }
 
   const handleGenerateReport = () => {
