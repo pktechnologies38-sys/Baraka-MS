@@ -97,6 +97,14 @@ function AppSidebar() {
               </Link>
             </SidebarMenuItem>
           ))}
+            <SidebarMenuItem>
+                 <Link href="/">
+                    <SidebarMenuButton tooltip={{ children: "Log out", className: open ? "hidden" : ""}}>
+                        <LogOut />
+                        <span>Log out</span>
+                    </SidebarMenuButton>
+                 </Link>
+            </SidebarMenuItem>
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter className="p-4">
@@ -125,13 +133,6 @@ function AppSidebar() {
             <DropdownMenuItem>Profile</DropdownMenuItem>
             <DropdownMenuItem>Billing</DropdownMenuItem>
             <DropdownMenuItem>Settings</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <Link href="/">
-              <DropdownMenuItem>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Log out</span>
-              </DropdownMenuItem>
-            </Link>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarFooter>
