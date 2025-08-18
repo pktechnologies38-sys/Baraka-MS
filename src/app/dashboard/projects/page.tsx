@@ -1,6 +1,7 @@
 
 'use client';
 
+import * as React from 'react';
 import {
   Briefcase,
   CheckCircle,
@@ -14,6 +15,7 @@ import {
   Users,
   LayoutGrid,
   MapPin,
+  Trash2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
@@ -41,6 +44,25 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import Image from 'next/image';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const kpiData = [
   { title: 'Active Projects', value: '4', icon: Briefcase, color: 'text-blue-500' },
@@ -49,8 +71,9 @@ const kpiData = [
   { title: 'Community Impact', value: '5,000+ People', icon: Users, color: 'text-yellow-500' },
 ];
 
-const projects = [
+const initialProjects = [
   {
+    id: 1,
     title: 'Kabwe School Block Construction',
     category: 'Infrastructure',
     location: 'Kabwe, Central Province',
@@ -62,8 +85,14 @@ const projects = [
     teamSize: 12,
     imageUrl: 'https://placehold.co/600x400.png',
     aiHint: 'construction school',
+    description: 'Construction of a new 3-classroom block to increase student capacity and provide a better learning environment.',
+    team: [
+        { name: 'John Phiri', role: 'Project Manager', avatarUrl: 'https://placehold.co/40x40.png' },
+        { name: 'Alice Banda', role: 'Lead Engineer', avatarUrl: 'https://placehold.co/40x40.png' },
+    ]
   },
   {
+    id: 2,
     title: 'Lusaka Community Borehole',
     category: 'Water & Sanitation',
     location: 'Lusaka, Lusaka Province',
@@ -75,8 +104,13 @@ const projects = [
     teamSize: 5,
     imageUrl: 'https://placehold.co/600x400.png',
     aiHint: 'water well',
+    description: 'Installation of a new borehole to provide clean and safe drinking water to over 500 community members.',
+    team: [
+        { name: 'Mary Tembo', role: 'Coordinator', avatarUrl: 'https://placehold.co/40x40.png' },
+    ]
   },
   {
+    id: 3,
     title: 'Ndola Learning Center Furnishing',
     category: 'Education',
     location: 'Ndola, Copperbelt Province',
@@ -88,8 +122,14 @@ const projects = [
     teamSize: 4,
     imageUrl: 'https://placehold.co/600x400.png',
     aiHint: 'classroom furniture',
+    description: 'Procurement and setup of desks, chairs, and learning materials for the newly established learning center.',
+    team: [
+        { name: 'David Kaunda', role: 'Logistics Officer', avatarUrl: 'https://placehold.co/40x40.png' },
+        { name: 'Grace Moyo', role: 'Volunteer Lead', avatarUrl: 'https://placehold.co/40x40.png' },
+    ]
   },
   {
+    id: 4,
     title: 'Solar Power for Chingola Clinic',
     category: 'Energy',
     location: 'Chingola, Copperbelt Province',
@@ -101,10 +141,121 @@ const projects = [
     teamSize: 3,
     imageUrl: 'https://placehold.co/600x400.png',
     aiHint: 'solar panels',
+    description: 'Installation of a solar power system to provide reliable electricity to the local health clinic, improving healthcare services.',
+    team: [
+        { name: 'Peter Bwalya', role: 'Lead Technician', avatarUrl: 'https://placehold.co/40x40.png' },
+    ]
   },
 ];
 
+type Project = (typeof initialProjects)[0];
+
+function ProjectForm({ project, onSave, onCancel }: { project?: Project | null, onSave: (data: any) => void, onCancel: () => void }) {
+    const [formData, setFormData] = React.useState({
+        title: project?.title || '',
+        category: project?.category || '',
+        location: project?.location || '',
+        budget: project?.budget || 0,
+        description: project?.description || '',
+    });
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        onSave(formData);
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+            <div className="grid gap-2">
+                <Label htmlFor="title">Project Title</Label>
+                <Input id="title" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="category">Category</Label>
+                     <Select value={formData.category} onValueChange={value => setFormData({...formData, category: value})}>
+                        <SelectTrigger id="category">
+                            <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Infrastructure">Infrastructure</SelectItem>
+                            <SelectItem value="Water & Sanitation">Water & Sanitation</SelectItem>
+                            <SelectItem value="Education">Education</SelectItem>
+                            <SelectItem value="Energy">Energy</SelectItem>
+                            <SelectItem value="Health">Health</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="budget">Budget (USD)</Label>
+                    <Input id="budget" type="number" value={formData.budget} onChange={e => setFormData({...formData, budget: Number(e.target.value)})} required />
+                </div>
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="location">Location</Label>
+                <Input id="location" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})} required />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea id="description" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} placeholder="Briefly describe the project objectives and scope." />
+            </div>
+             <DialogFooter>
+                <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+                <Button type="submit">Save Project</Button>
+            </DialogFooter>
+        </form>
+    );
+}
+
 export default function ProjectsPage() {
+    const { toast } = useToast();
+    const [projects, setProjects] = React.useState(initialProjects);
+    const [selectedProject, setSelectedProject] = React.useState<Project | null>(null);
+    const [isAddEditDialogOpen, setIsAddEditDialogOpen] = React.useState(false);
+    const [isViewDialogOpen, setIsViewDialogOpen] = React.useState(false);
+    const [isTeamDialogOpen, setIsTeamDialogOpen] = React.useState(false);
+
+    const openDialog = (dialog: 'view' | 'edit' | 'team' | 'delete', project: Project) => {
+        setSelectedProject(project);
+        if (dialog === 'view') setIsViewDialogOpen(true);
+        if (dialog === 'edit') setIsAddEditDialogOpen(true);
+        if (dialog === 'team') setIsTeamDialogOpen(true);
+        if (dialog === 'delete') {
+            // Placeholder for delete confirmation
+            if(confirm(`Are you sure you want to delete "${project.title}"?`)) {
+                setProjects(projects.filter(p => p.id !== project.id));
+                toast({ variant: 'destructive', title: 'Project Deleted', description: `"${project.title}" has been removed.`});
+            }
+        }
+    };
+    
+    const handleSaveProject = (formData: Omit<Project, 'id' | 'status' | 'statusColor' | 'progress' | 'spent' | 'teamSize' | 'imageUrl' | 'aiHint' | 'team'>) => {
+        if(selectedProject) {
+            // Edit
+            setProjects(projects.map(p => p.id === selectedProject.id ? {...selectedProject, ...formData} : p));
+            toast({ title: 'Project Updated', description: `"${formData.title}" has been updated.` });
+        } else {
+            // Add new
+            const newProject: Project = {
+                ...formData,
+                id: Date.now(),
+                status: 'Planning',
+                statusColor: 'bg-yellow-100 text-yellow-800',
+                progress: 0,
+                spent: 0,
+                teamSize: 1,
+                imageUrl: 'https://placehold.co/600x400.png',
+                aiHint: 'new project',
+                team: [],
+            };
+            setProjects([newProject, ...projects]);
+            toast({ title: 'Project Added', description: `"${formData.title}" has been created.` });
+        }
+        setIsAddEditDialogOpen(false);
+        setSelectedProject(null);
+    };
+
   return (
     <TooltipProvider>
       <div className="flex flex-1 flex-col gap-6">
@@ -114,7 +265,7 @@ export default function ProjectsPage() {
             <p className="text-muted-foreground">Track and manage infrastructure and community projects</p>
           </div>
           <div className="flex gap-2">
-            <Button>
+            <Button onClick={() => { setSelectedProject(null); setIsAddEditDialogOpen(true); }}>
               <PlusCircle className="h-4 w-4" />
               New Project
             </Button>
@@ -185,9 +336,14 @@ export default function ProjectsPage() {
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                            <DropdownMenuItem>Edit Project</DropdownMenuItem>
-                                            <DropdownMenuItem>View Details</DropdownMenuItem>
-                                            <DropdownMenuItem>Manage Team</DropdownMenuItem>
+                                            <DropdownMenuItem onSelect={() => openDialog('view', project)}>View Details</DropdownMenuItem>
+                                            <DropdownMenuItem onSelect={() => openDialog('edit', project)}>Edit Project</DropdownMenuItem>
+                                            <DropdownMenuItem onSelect={() => openDialog('team', project)}>Manage Team</DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem className="text-red-600" onSelect={() => openDialog('delete', project)}>
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                Delete Project
+                                            </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                </div>
@@ -242,7 +398,120 @@ export default function ProjectsPage() {
             </CardContent>
         </Card>
       </div>
+
+      {/* Add/Edit Project Dialog */}
+      <Dialog open={isAddEditDialogOpen} onOpenChange={(open) => { setIsAddEditDialogOpen(open); if(!open) setSelectedProject(null); }}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>{selectedProject ? 'Edit Project' : 'Add New Project'}</DialogTitle>
+                  <DialogDescription>
+                      {selectedProject ? `Update the details for ${selectedProject.title}.` : 'Enter the details for the new project.'}
+                  </DialogDescription>
+              </DialogHeader>
+              <ProjectForm project={selectedProject} onSave={handleSaveProject} onCancel={() => { setIsAddEditDialogOpen(false); setSelectedProject(null); }} />
+          </DialogContent>
+      </Dialog>
+      
+      {/* View Project Dialog */}
+       <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{selectedProject?.title}</DialogTitle>
+            <DialogDescription>{selectedProject?.category} | {selectedProject?.location}</DialogDescription>
+          </DialogHeader>
+          {selectedProject && (
+             <div className="grid gap-6 py-4">
+                <div className="grid gap-2">
+                    <p className="text-sm text-muted-foreground">{selectedProject.description}</p>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Card>
+                        <CardHeader className="pb-2">
+                           <CardDescription>BUDGET</CardDescription>
+                           <CardTitle className="text-2xl">${selectedProject.spent.toLocaleString()} / ${selectedProject.budget.toLocaleString()}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             <Progress value={(selectedProject.spent / selectedProject.budget) * 100} />
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="pb-2">
+                           <CardDescription>PROGRESS</CardDescription>
+                           <CardTitle className="text-2xl">{selectedProject.progress}%</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Progress value={selectedProject.progress} />
+                        </CardContent>
+                    </Card>
+                </div>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Project Team</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                         {selectedProject.team.map((member, index) => (
+                            <div key={index} className="flex items-center gap-4">
+                                <Avatar>
+                                    <AvatarImage src={member.avatarUrl} alt={member.name} data-ai-hint="person" />
+                                    <AvatarFallback>{member.name.split(' ').map(n=>n[0]).join('')}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                    <p className="font-semibold">{member.name}</p>
+                                    <p className="text-sm text-muted-foreground">{member.role}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </CardContent>
+                 </Card>
+            </div>
+          )}
+           <DialogFooter>
+                <Button variant="outline" onClick={() => setIsViewDialogOpen(false)}>Close</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Manage Team Dialog */}
+       <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Manage Team for {selectedProject?.title}</DialogTitle>
+             <DialogDescription>Add or remove team members from this project.</DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+             <div className="space-y-2">
+                 {selectedProject?.team.map((member, index) => (
+                    <div key={index} className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                        <div className="flex items-center gap-4">
+                            <Avatar>
+                                <AvatarImage src={member.avatarUrl} alt={member.name} data-ai-hint="person" />
+                                <AvatarFallback>{member.name.split(' ').map(n=>n[0]).join('')}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                <p className="font-semibold">{member.name}</p>
+                                <p className="text-sm text-muted-foreground">{member.role}</p>
+                            </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="text-muted-foreground">
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </div>
+                ))}
+             </div>
+             <div className="flex items-end gap-2">
+                <div className="grid flex-1 gap-2">
+                    <Label htmlFor="email">User Email</Label>
+                    <Input id="email" type="email" placeholder="Enter team member's email" />
+                </div>
+                <Button>Add Member</Button>
+            </div>
+          </div>
+           <DialogFooter>
+                <Button variant="outline" onClick={() => setIsTeamDialogOpen(false)}>Done</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </TooltipProvider>
   );
-
-    
+}
