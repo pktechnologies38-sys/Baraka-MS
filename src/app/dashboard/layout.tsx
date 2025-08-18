@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Logo } from '@/components/ui/logo';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutGrid, label: 'Dashboard' },
@@ -71,7 +72,7 @@ function AppSidebar() {
           className="flex items-center gap-2 overflow-hidden whitespace-nowrap px-2 font-headline text-lg font-bold text-sidebar-foreground"
         >
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Handshake className="h-5 w-5" />
+            <Logo className="h-5 w-5" />
           </div>
           <span className="duration-200 group-data-[collapsible=icon]:-translate-x-24 group-data-[collapsible=icon]:opacity-0">
             Baraka Connect
