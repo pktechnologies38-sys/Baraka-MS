@@ -140,6 +140,12 @@ function UserForm({ user, onSave, onCancel }: { user?: User | null, onSave: (use
               <SelectItem value="Coordinator">Coordinator</SelectItem>
               <SelectItem value="Sponsor">Sponsor</SelectItem>
               <SelectItem value="Volunteer">Volunteer</SelectItem>
+              <SelectItem value="Teacher">Teacher</SelectItem>
+              <SelectItem value="Education Manager">Education Manager</SelectItem>
+              <SelectItem value="Operations Manager">Operations Manager</SelectItem>
+              <SelectItem value="Deputy Education Manager">Deputy Education Manager</SelectItem>
+              <SelectItem value="HR/Sponsorship Manager">HR/Sponsorship Manager</SelectItem>
+              <SelectItem value="Director">Director</SelectItem>
             </SelectContent>
           </Select>
         </div>
