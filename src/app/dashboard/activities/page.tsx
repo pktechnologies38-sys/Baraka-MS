@@ -72,9 +72,9 @@ const initialActivities = [
     date: '2024-01-15',
     description: 'Weekly environmental club meeting focusing on recycling and waste management',
     facilitator: 'Admin User',
-    children: 25,
-    teachers: 2,
-    adults: 3,
+    children: { boys: 10, girls: 15 },
+    teachers: { male: 1, female: 1 },
+    adults: { male: 1, female: 2 },
     grades: '4-6',
     icon: Users,
   },
@@ -87,9 +87,9 @@ const initialActivities = [
     date: '2024-01-14',
     description: 'Introduction to basic computer skills and internet safety',
     facilitator: 'Jane Doe',
-    children: 30,
-    teachers: 4,
-    adults: 0,
+    children: { boys: 15, girls: 15 },
+    teachers: { male: 1, female: 3 },
+    adults: { male: 0, female: 0 },
     grades: '10-12',
     icon: TrendingUp,
   },
@@ -102,9 +102,9 @@ const initialActivities = [
     date: '2024-01-12',
     description: 'A dedicated hour for students to read and borrow books.',
     facilitator: 'John Phiri',
-    children: 18,
-    teachers: 1,
-    adults: 0,
+    children: { boys: 8, girls: 10 },
+    teachers: { male: 0, female: 1 },
+    adults: { male: 0, female: 0 },
     grades: '1-7',
     icon: BookOpen,
   },
@@ -117,9 +117,9 @@ const initialActivities = [
     date: '2024-01-11',
     description: 'Weekly soccer practice for the youth team.',
     facilitator: 'Coach Banda',
-    children: 40,
-    teachers: 0,
-    adults: 2,
+    children: { boys: 25, girls: 15 },
+    teachers: { male: 0, female: 0 },
+    adults: { male: 2, female: 0 },
     grades: 'U-15',
     icon: Users,
   },
@@ -135,9 +135,18 @@ function ActivityForm({ activity, onSave, onCancel }: { activity?: Activity | nu
         date: activity?.date || new Date().toISOString().split('T')[0],
         description: activity?.description || '',
         facilitator: activity?.facilitator || '',
-        children: activity?.children || 0,
-        teachers: activity?.teachers || 0,
-        adults: activity?.adults || 0,
+        children: {
+            boys: activity?.children?.boys || 0,
+            girls: activity?.children?.girls || 0,
+        },
+        teachers: {
+            male: activity?.teachers?.male || 0,
+            female: activity?.teachers?.female || 0,
+        },
+        adults: {
+            male: activity?.adults?.male || 0,
+            female: activity?.adults?.female || 0,
+        },
         grades: activity?.grades || '',
     });
 
@@ -184,20 +193,42 @@ function ActivityForm({ activity, onSave, onCancel }: { activity?: Activity | nu
                     <Input id="facilitator" value={formData.facilitator} onChange={e => setFormData({...formData, facilitator: e.target.value})} required />
                 </div>
             </div>
-            <div className="grid grid-cols-3 gap-4">
-                 <div className="grid gap-2">
-                    <Label htmlFor="children">No. of Children</Label>
-                    <Input id="children" type="number" value={formData.children} onChange={e => setFormData({...formData, children: Number(e.target.value)})} />
+            <fieldset className="grid gap-4 rounded-lg border p-4">
+              <legend className="-ml-1 px-1 text-sm font-medium">
+                Participants
+              </legend>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="children-boys">Boys</Label>
+                    <Input id="children-boys" type="number" value={formData.children.boys} onChange={e => setFormData({...formData, children: {...formData.children, boys: Number(e.target.value)}})} />
                 </div>
                  <div className="grid gap-2">
-                    <Label htmlFor="teachers">No. of Teachers</Label>
-                    <Input id="teachers" type="number" value={formData.teachers} onChange={e => setFormData({...formData, teachers: Number(e.target.value)})} />
+                    <Label htmlFor="children-girls">Girls</Label>
+                    <Input id="children-girls" type="number" value={formData.children.girls} onChange={e => setFormData({...formData, children: {...formData.children, girls: Number(e.target.value)}})} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                 <div className="grid gap-2">
+                    <Label htmlFor="teachers-male">Male Teachers</Label>
+                    <Input id="teachers-male" type="number" value={formData.teachers.male} onChange={e => setFormData({...formData, teachers: {...formData.teachers, male: Number(e.target.value)}})} />
                 </div>
                  <div className="grid gap-2">
-                    <Label htmlFor="adults">Adult Community Members</Label>
-                    <Input id="adults" type="number" value={formData.adults} onChange={e => setFormData({...formData, adults: Number(e.target.value)})} />
+                    <Label htmlFor="teachers-female">Female Teachers</Label>
+                    <Input id="teachers-female" type="number" value={formData.teachers.female} onChange={e => setFormData({...formData, teachers: {...formData.teachers, female: Number(e.target.value)}})} />
                 </div>
-            </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                 <div className="grid gap-2">
+                    <Label htmlFor="adults-male">Male Adults</Label>
+                    <Input id="adults-male" type="number" value={formData.adults.male} onChange={e => setFormData({...formData, adults: {...formData.adults, male: Number(e.target.value)}})} />
+                </div>
+                 <div className="grid gap-2">
+                    <Label htmlFor="adults-female">Female Adults</Label>
+                    <Input id="adults-female" type="number" value={formData.adults.female} onChange={e => setFormData({...formData, adults: {...formData.adults, female: Number(e.target.value)}})} />
+                </div>
+              </div>
+            </fieldset>
+
             <div className="grid gap-2">
                 <Label htmlFor="grades">Grades / Groups Involved</Label>
                 <Input id="grades" value={formData.grades} onChange={e => setFormData({...formData, grades: e.target.value})} placeholder="e.g. 5-7 or U-17 Girls" />
@@ -267,9 +298,9 @@ export default function ActivitiesPage() {
   };
   
   const handleExport = () => {
-    const csvHeader = "ID,Title,School,Category,Date,Description,Facilitator,Children,Teachers,Adults,Grades\n";
+    const csvHeader = "ID,Title,School,Category,Date,Description,Facilitator,Children (Boys),Children (Girls),Teachers (Male),Teachers (Female),Adults (Male),Adults (Female),Grades\n";
     const csvRows = activities.map(a => 
-        [a.id, `"${a.title}"`, `"${a.school}"`, a.category, a.date, `"${a.description}"`, `"${a.facilitator}"`, a.children, a.teachers, a.adults, `"${a.grades}"`].join(',')
+        [a.id, `"${a.title}"`, `"${a.school}"`, a.category, a.date, `"${a.description}"`, `"${a.facilitator}"`, a.children.boys, a.children.girls, a.teachers.male, a.teachers.female, a.adults.male, a.adults.female, `"${a.grades}"`].join(',')
     ).join('\n');
     const csvContent = csvHeader + csvRows;
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -299,7 +330,7 @@ export default function ActivitiesPage() {
   }
 
   const totalParticipants = (activity: Activity) => {
-    return activity.children + activity.teachers + activity.adults;
+    return activity.children.boys + activity.children.girls + activity.teachers.male + activity.teachers.female + activity.adults.male + activity.adults.female;
   }
 
   return (
@@ -420,4 +451,3 @@ export default function ActivitiesPage() {
     </div>
   );
 }
-
