@@ -15,6 +15,8 @@ import {
   Users,
   AlertTriangle,
   BookCopy,
+  FileText,
+  FileSpreadsheet,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -56,6 +58,8 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const initialBooks = [
   {
@@ -334,24 +338,56 @@ export default function LibraryPage() {
         );
   };
   
-  const handleExport = () => {
-    const csvHeader = "ID,Title,Author,Genre,Status,ISBN,Loaned To,Due Date\n";
-    const csvRows = books.map(b => 
-        [b.id, `"${b.title}"`, `"${b.author}"`, b.genre, getBookStatus(b), b.isbn, `"${b.loanedTo || ''}"`, `"${b.dueDate || ''}"`].join(',')
-    ).join('\n');
-    const csvContent = csvHeader + csvRows;
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    if (link.download !== undefined) {
-        const url = URL.createObjectURL(blob);
-        link.setAttribute('href', url);
-        link.setAttribute('download', 'library_inventory.csv');
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+  const handleExport = (type: 'PDF' | 'CSV') => {
+    toast({
+        title: `Exporting to ${type}`,
+        description: `Your library data is being exported.`,
+    });
+    if (type === 'CSV') {
+        const csvHeader = "ID,Title,Author,Genre,Status,ISBN,Loaned To,Due Date\n";
+        const csvRows = books.map(b => 
+            [b.id, `"${b.title}"`, `"${b.author}"`, b.genre, getBookStatus(b), b.isbn, `"${b.loanedTo || ''}"`, `"${b.dueDate || ''}"`].join(',')
+        ).join('\n');
+        const csvContent = csvHeader + csvRows;
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'library_inventory.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    } else if (type === 'PDF') {
+        const doc = new jsPDF();
+        doc.setFontSize(18);
+        doc.text('Library Inventory', 14, 22);
+        doc.setFontSize(11);
+        doc.setTextColor(100);
+        const dateStr = `Report generated on: ${new Date().toLocaleDateString()}`;
+        doc.text(dateStr, 14, 30);
+
+        const columns = ["Title", "Author", "Genre", "Status", "Loaned To", "Due Date"];
+        const rows = filteredBooks.map(book => [
+            book.title,
+            book.author,
+            book.genre,
+            book.status,
+            book.loanedTo || 'N/A',
+            book.dueDate ? new Date(book.dueDate).toLocaleDateString() : 'N/A'
+        ]);
+
+        autoTable(doc, {
+            startY: 40,
+            head: [columns],
+            body: rows,
+            theme: 'striped',
+            headStyles: { fillColor: [37, 99, 235] },
+        });
+        doc.save('library-inventory.pdf');
     }
-    toast({ title: 'Exporting Library', description: 'Your library data has been downloaded as a CSV file.' });
   };
 
 
@@ -363,10 +399,24 @@ export default function LibraryPage() {
           <p className="text-muted-foreground">Manage your collection of books and learning materials.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExport}>
-            <FileUp className="h-4 w-4" />
-            Export
-          </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                        <FileUp className="h-4 w-4" />
+                        Export
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export to PDF
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => handleExport('CSV')}>
+                        <FileSpreadsheet className="mr-2 h-4 w-4" />
+                        Export to CSV
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
           <Button onClick={() => { setSelectedBook(null); setIsAddEditDialogOpen(true); }}>
             <PlusCircle className="h-4 w-4" />
             Add Book
@@ -448,7 +498,7 @@ export default function LibraryPage() {
                             </div>
                         </CardContent>
                         <CardFooter className="flex justify-between items-center p-4 pt-0">
-                            <Badge variant="secondary" className={statusColors[book.status]}>{book.status}</Badge>
+                            <Badge variant="secondary" className={statusColors[getBookStatus(book)]}>{getBookStatus(book)}</Badge>
                              <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="ghost" size="icon">

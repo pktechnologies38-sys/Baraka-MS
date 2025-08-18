@@ -16,6 +16,8 @@ import {
   Edit,
   DollarSign,
   UserX,
+  FileText,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -64,6 +66,8 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const initialStudents = [
   {
@@ -267,26 +271,56 @@ export default function StudentsPage() {
         toast({ title: 'Sponsorship Removed', description: `${student.name} is no longer sponsored.` });
     };
 
-    const handleExport = () => {
-        const csvHeader = "ID,Name,Level,School,Grade,Status,Sponsor\n";
-        const csvRows = students.map(s => 
-            [s.id, `"${s.name}"`, s.level, `"${s.school}"`, s.grade, s.status, `"${s.sponsor || ''}"`].join(',')
-        ).join('\n');
+    const handleExport = (type: 'PDF' | 'CSV') => {
+        toast({
+            title: `Exporting to ${type}`,
+            description: `Your student data is being exported.`,
+        });
 
-        const csvContent = csvHeader + csvRows;
-        
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        if (link.download !== undefined) {
-            const url = URL.createObjectURL(blob);
-            link.setAttribute('href', url);
-            link.setAttribute('download', 'students.csv');
-            link.style.visibility = 'hidden';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+        if (type === 'CSV') {
+            const csvHeader = "ID,Name,Level,School,Grade,Status,Sponsor\n";
+            const csvRows = filteredStudents.map(s => 
+                [s.id, `"${s.name}"`, s.level, `"${s.school}"`, s.grade, s.status, `"${s.sponsor || ''}"`].join(',')
+            ).join('\n');
+            const csvContent = csvHeader + csvRows;
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', 'students.csv');
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        } else if (type === 'PDF') {
+            const doc = new jsPDF();
+            doc.setFontSize(18);
+            doc.text('Students List', 14, 22);
+            doc.setFontSize(11);
+            doc.setTextColor(100);
+            const dateStr = `Report generated on: ${new Date().toLocaleDateString()}`;
+            doc.text(dateStr, 14, 30);
+
+            const columns = ["Name", "Institution", "Grade/Year", "Sponsorship", "Sponsor"];
+            const rows = filteredStudents.map(s => [
+                s.name,
+                s.school,
+                s.grade,
+                s.status,
+                s.sponsor || 'N/A'
+            ]);
+
+            autoTable(doc, {
+                startY: 40,
+                head: [columns],
+                body: rows,
+                theme: 'striped',
+                headStyles: { fillColor: [37, 99, 235] },
+            });
+            doc.save('students.pdf');
         }
-        toast({ title: 'Exporting Students', description: 'Your student data has been downloaded as students.csv' });
     };
   
   return (
@@ -297,10 +331,24 @@ export default function StudentsPage() {
           <p className="text-muted-foreground">Track, manage, and sponsor students.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExport}>
-            <FileUp className="h-4 w-4" />
-            Export
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                    <FileUp className="h-4 w-4" />
+                    Export
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => handleExport('PDF')}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Export to PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => handleExport('CSV')}>
+                    <FileSpreadsheet className="mr-2 h-4 w-4" />
+                    Export to CSV
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button onClick={() => { setSelectedStudent(null); setIsAddEditDialogOpen(true); }}>
             <UserPlus className="h-4 w-4" />
             New Student

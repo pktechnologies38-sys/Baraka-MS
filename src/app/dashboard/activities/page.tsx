@@ -14,6 +14,8 @@ import {
   MapPin,
   TrendingUp,
   Trash2,
+  FileText,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -53,6 +55,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 
 const kpiData = [
@@ -251,6 +255,10 @@ export default function ActivitiesPage() {
   const [selectedActivity, setSelectedActivity] = React.useState<Activity | null>(null);
   const [isAddEditDialogOpen, setIsAddEditDialogOpen] = React.useState(false);
 
+  const totalParticipants = (activity: Activity) => {
+    return activity.children.boys + activity.children.girls + activity.teachers.male + activity.teachers.female + activity.adults.male + activity.adults.female;
+  }
+
   const handleSaveActivity = (formData: Omit<Activity, 'id' | 'icon' | 'categoryColor'>) => {
     const categoryColors: { [key: string]: string } = {
         Club: 'bg-green-100 text-green-800',
@@ -297,24 +305,57 @@ export default function ActivitiesPage() {
     setSelectedActivity(null);
   };
   
-  const handleExport = () => {
-    const csvHeader = "ID,Title,School,Category,Date,Description,Facilitator,Children (Boys),Children (Girls),Teachers (Male),Teachers (Female),Adults (Male),Adults (Female),Grades\n";
-    const csvRows = activities.map(a => 
-        [a.id, `"${a.title}"`, `"${a.school}"`, a.category, a.date, `"${a.description}"`, `"${a.facilitator}"`, a.children.boys, a.children.girls, a.teachers.male, a.teachers.female, a.adults.male, a.adults.female, `"${a.grades}"`].join(',')
-    ).join('\n');
-    const csvContent = csvHeader + csvRows;
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    if (link.download !== undefined) {
-        const url = URL.createObjectURL(blob);
-        link.setAttribute('href', url);
-        link.setAttribute('download', 'activities.csv');
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+  const handleExport = (type: 'PDF' | 'CSV') => {
+    toast({
+        title: `Exporting to ${type}`,
+        description: `Your activities are being exported.`,
+    });
+    
+    if (type === 'CSV') {
+        const csvHeader = "ID,Title,School,Category,Date,Description,Facilitator,Children (Boys),Children (Girls),Teachers (Male),Teachers (Female),Adults (Male),Adults (Female),Grades,Total Participants\n";
+        const csvRows = activities.map(a => 
+            [a.id, `"${a.title}"`, `"${a.school}"`, a.category, a.date, `"${a.description}"`, `"${a.facilitator}"`, a.children.boys, a.children.girls, a.teachers.male, a.teachers.female, a.adults.male, a.adults.female, `"${a.grades}"`, totalParticipants(a)].join(',')
+        ).join('\n');
+        const csvContent = csvHeader + csvRows;
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        if (link.download !== undefined) {
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'activities.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    } else if (type === 'PDF') {
+        const doc = new jsPDF();
+        doc.setFontSize(18);
+        doc.text('Activities Report', 14, 22);
+        doc.setFontSize(11);
+        doc.setTextColor(100);
+        const dateStr = `Report generated on: ${new Date().toLocaleDateString()}`;
+        doc.text(dateStr, 14, 30);
+
+        const columns = ["Date", "Title", "Category", "School", "Facilitator", "Participants"];
+        const rows = activities.map(a => [
+            new Date(a.date).toLocaleDateString(),
+            a.title,
+            a.category,
+            a.school,
+            a.facilitator,
+            totalParticipants(a)
+        ]);
+
+        autoTable(doc, {
+            startY: 40,
+            head: [columns],
+            body: rows,
+            theme: 'striped',
+            headStyles: { fillColor: [37, 99, 235] },
+        });
+        doc.save('activities.pdf');
     }
-    toast({ title: 'Exporting Activities', description: 'Your activity data has been downloaded as activities.csv' });
   };
   
   const handleDelete = (activity: Activity) => {
@@ -329,10 +370,6 @@ export default function ActivitiesPage() {
     setIsAddEditDialogOpen(true);
   }
 
-  const totalParticipants = (activity: Activity) => {
-    return activity.children.boys + activity.children.girls + activity.teachers.male + activity.teachers.female + activity.adults.male + activity.adults.female;
-  }
-
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -341,10 +378,24 @@ export default function ActivitiesPage() {
           <p className="text-muted-foreground">Track and manage learning centre activities and participation</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExport}>
-            <Upload className="h-4 w-4" />
-            Export
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                    <Upload className="h-4 w-4" />
+                    Export
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => handleExport('PDF')}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Export to PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => handleExport('CSV')}>
+                    <FileSpreadsheet className="mr-2 h-4 w-4" />
+                    Export to CSV
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button onClick={() => { setSelectedActivity(null); setIsAddEditDialogOpen(true); }}>
             <PlusCircle className="h-4 w-4" />
             Add Activity

@@ -14,6 +14,8 @@ import {
   Edit,
   Trash2,
   Link as LinkIcon,
+  FileText,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -54,6 +56,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '@/components/ui/textarea';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const initialSponsors = [
   {
@@ -187,26 +191,55 @@ export default function SponsorsPage() {
         setSelectedSponsor(null);
     };
     
-    const handleExport = () => {
-        const csvHeader = "ID,Name,Email,Join Date,Sponsored Students\n";
-        const csvRows = sponsors.map(s => 
-            [s.id, `"${s.name}"`, s.email, s.joinDate, s.sponsoredStudents].join(',')
-        ).join('\n');
+    const handleExport = (type: 'PDF' | 'CSV') => {
+        toast({
+            title: `Exporting to ${type}`,
+            description: `Your sponsor data is being exported.`,
+        });
 
-        const csvContent = csvHeader + csvRows;
-        
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        if (link.download !== undefined) {
-            const url = URL.createObjectURL(blob);
-            link.setAttribute('href', url);
-            link.setAttribute('download', 'sponsors.csv');
-            link.style.visibility = 'hidden';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+        if (type === 'CSV') {
+            const csvHeader = "ID,Name,Email,Join Date,Sponsored Students\n";
+            const csvRows = filteredSponsors.map(s => 
+                [s.id, `"${s.name}"`, s.email, s.joinDate, s.sponsoredStudents].join(',')
+            ).join('\n');
+            const csvContent = csvHeader + csvRows;
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', 'sponsors.csv');
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        } else if (type === 'PDF') {
+            const doc = new jsPDF();
+            doc.setFontSize(18);
+            doc.text('Sponsors List', 14, 22);
+            doc.setFontSize(11);
+            doc.setTextColor(100);
+            const dateStr = `Report generated on: ${new Date().toLocaleDateString()}`;
+            doc.text(dateStr, 14, 30);
+
+            const columns = ["Name", "Email", "Join Date", "Sponsored Students"];
+            const rows = filteredSponsors.map(s => [
+                s.name,
+                s.email,
+                new Date(s.joinDate).toLocaleDateString(),
+                s.sponsoredStudents
+            ]);
+
+            autoTable(doc, {
+                startY: 40,
+                head: [columns],
+                body: rows,
+                theme: 'striped',
+                headStyles: { fillColor: [37, 99, 235] },
+            });
+            doc.save('sponsors.pdf');
         }
-        toast({ title: 'Exporting Sponsors', description: 'Your sponsor data has been downloaded as sponsors.csv' });
     };
 
   return (
@@ -217,10 +250,24 @@ export default function SponsorsPage() {
           <p className="text-muted-foreground">Track and manage your valued sponsors.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExport}>
-            <FileUp className="h-4 w-4" />
-            Export
-          </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                        <FileUp className="h-4 w-4" />
+                        Export
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export to PDF
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => handleExport('CSV')}>
+                        <FileSpreadsheet className="mr-2 h-4 w-4" />
+                        Export to CSV
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
           <Button onClick={() => { setSelectedSponsor(null); setIsAddEditDialogOpen(true); }}>
             <PlusCircle className="h-4 w-4" />
             New Sponsor
