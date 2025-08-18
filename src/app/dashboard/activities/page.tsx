@@ -1,6 +1,7 @@
 
 'use client';
 
+import * as React from 'react';
 import {
   BookOpen,
   Calendar,
@@ -12,6 +13,7 @@ import {
   Users,
   MapPin,
   TrendingUp,
+  Trash2,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -29,9 +31,29 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+
 
 const kpiData = [
   { title: 'Total Activities', value: '5', icon: BookOpen, color: 'text-blue-500', bgColor: 'bg-blue-100' },
@@ -40,50 +62,198 @@ const kpiData = [
   { title: 'This Week', value: '2', icon: Calendar, color: 'text-yellow-500', bgColor: 'bg-yellow-100' },
 ];
 
-const activities = [
+const initialActivities = [
     {
+    id: 1,
     title: 'Environmental Club Meeting',
     school: 'Kabwe Primary School',
     category: 'Club',
     categoryColor: 'bg-green-100 text-green-800',
-    date: '15 Jan 2024',
+    date: '2024-01-15',
     description: 'Weekly environmental club meeting focusing on recycling and waste management',
     participants: 0,
     icon: Users,
   },
   {
+    id: 2,
     title: 'Computer Skills Workshop',
     school: 'Lusaka Secondary School',
     category: 'Workshop',
     categoryColor: 'bg-purple-100 text-purple-800',
-    date: '14 Jan 2024',
+    date: '2024-01-14',
     description: 'Introduction to basic computer skills and internet safety',
     participants: 34,
     icon: TrendingUp,
   },
    {
+    id: 3,
     title: 'Library Reading Hour',
     school: 'Chingola Primary School',
     category: 'Library',
     categoryColor: 'bg-blue-100 text-blue-800',
-    date: '12 Jan 2024',
+    date: '2024-01-12',
     description: 'A dedicated hour for students to read and borrow books.',
     participants: 18,
     icon: BookOpen,
   },
   {
+    id: 4,
     title: 'Youth Soccer Practice',
     school: 'Ndola Sports Complex',
     category: 'Sports',
     categoryColor: 'bg-orange-100 text-orange-800',
-    date: '11 Jan 2024',
+    date: '2024-01-11',
     description: 'Weekly soccer practice for the youth team.',
     participants: 40,
     icon: Users,
   },
 ];
 
+type Activity = (typeof initialActivities)[0];
+
+function ActivityForm({ activity, onSave, onCancel }: { activity?: Activity | null, onSave: (data: any) => void, onCancel: () => void }) {
+    const [formData, setFormData] = React.useState({
+        title: activity?.title || '',
+        category: activity?.category || '',
+        school: activity?.school || '',
+        date: activity?.date || new Date().toISOString().split('T')[0],
+        description: activity?.description || '',
+    });
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        onSave(formData);
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+            <div className="grid gap-2">
+                <Label htmlFor="title">Activity Title</Label>
+                <Input id="title" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required />
+            </div>
+             <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="category">Category</Label>
+                     <Select value={formData.category} onValueChange={value => setFormData({...formData, category: value})}>
+                        <SelectTrigger id="category">
+                            <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Club">Club</SelectItem>
+                            <SelectItem value="Workshop">Workshop</SelectItem>
+                            <SelectItem value="Library">Library</SelectItem>
+                            <SelectItem value="Sports">Sports</SelectItem>
+                            <SelectItem value="Education">Education</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="date">Date</Label>
+                    <Input id="date" type="date" value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} required />
+                </div>
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="school">School / Location</Label>
+                <Input id="school" value={formData.school} onChange={e => setFormData({...formData, school: e.target.value})} required />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea id="description" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} placeholder="Briefly describe the activity." />
+            </div>
+             <DialogFooter>
+                <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+                <Button type="submit">Save Activity</Button>
+            </DialogFooter>
+        </form>
+    );
+}
+
 export default function ActivitiesPage() {
+  const { toast } = useToast();
+  const [activities, setActivities] = React.useState(initialActivities);
+  const [selectedActivity, setSelectedActivity] = React.useState<Activity | null>(null);
+  const [isAddEditDialogOpen, setIsAddEditDialogOpen] = React.useState(false);
+
+  const handleSaveActivity = (formData: Omit<Activity, 'id' | 'icon' | 'categoryColor' | 'participants'>) => {
+    const categoryColors: { [key: string]: string } = {
+        Club: 'bg-green-100 text-green-800',
+        Workshop: 'bg-purple-100 text-purple-800',
+        Library: 'bg-blue-100 text-blue-800',
+        Sports: 'bg-orange-100 text-orange-800',
+        Education: 'bg-red-100 text-red-800',
+        Other: 'bg-gray-100 text-gray-800',
+    };
+     const icons: { [key: string]: React.ElementType } = {
+        Club: Users,
+        Workshop: TrendingUp,
+        Library: BookOpen,
+        Sports: Users,
+        Education: BookOpen,
+        Other: BookOpen,
+    };
+
+    if (selectedActivity) {
+      // Edit mode
+      setActivities(activities.map(act => 
+        act.id === selectedActivity.id 
+          ? { 
+              ...selectedActivity, 
+              ...formData, 
+              categoryColor: categoryColors[formData.category] || categoryColors['Other'],
+              icon: icons[formData.category] || icons['Other'],
+            } 
+          : act
+      ));
+      toast({ title: 'Activity Updated', description: `"${formData.title}" has been updated.` });
+    } else {
+      // Add new mode
+      const newActivity: Activity = {
+        ...formData,
+        id: Date.now(),
+        participants: 0,
+        categoryColor: categoryColors[formData.category] || categoryColors['Other'],
+        icon: icons[formData.category] || icons['Other'],
+      };
+      setActivities([newActivity, ...activities]);
+      toast({ title: 'Activity Added', description: `"${formData.title}" has been created.` });
+    }
+    setIsAddEditDialogOpen(false);
+    setSelectedActivity(null);
+  };
+  
+  const handleExport = () => {
+    const csvHeader = "ID,Title,School,Category,Date,Description,Participants\n";
+    const csvRows = activities.map(a => 
+        [a.id, `"${a.title}"`, `"${a.school}"`, a.category, a.date, `"${a.description}"`, a.participants].join(',')
+    ).join('\n');
+    const csvContent = csvHeader + csvRows;
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    if (link.download !== undefined) {
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'activities.csv');
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+    toast({ title: 'Exporting Activities', description: 'Your activity data has been downloaded as activities.csv' });
+  };
+  
+  const handleDelete = (activity: Activity) => {
+    if(confirm(`Are you sure you want to delete "${activity.title}"?`)) {
+      setActivities(activities.filter(a => a.id !== activity.id));
+      toast({ variant: 'destructive', title: 'Activity Deleted', description: `"${activity.title}" has been removed.`});
+    }
+  }
+
+  const openEditDialog = (activity: Activity) => {
+    setSelectedActivity(activity);
+    setIsAddEditDialogOpen(true);
+  }
+
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -92,11 +262,11 @@ export default function ActivitiesPage() {
           <p className="text-muted-foreground">Track and manage learning centre activities and participation</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
+          <Button variant="outline" onClick={handleExport}>
             <Upload className="h-4 w-4" />
             Export
           </Button>
-          <Button>
+          <Button onClick={() => { setSelectedActivity(null); setIsAddEditDialogOpen(true); }}>
             <PlusCircle className="h-4 w-4" />
             Add Activity
           </Button>
@@ -158,9 +328,13 @@ export default function ActivitiesPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => openEditDialog(item)}>Edit</DropdownMenuItem>
                         <DropdownMenuItem>View Participants</DropdownMenuItem>
-                        <DropdownMenuItem>Delete</DropdownMenuItem>
+                         <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-red-600" onSelect={() => handleDelete(item)}>
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -170,7 +344,7 @@ export default function ActivitiesPage() {
                 <Badge variant="secondary" className={item.categoryColor}>{item.category}</Badge>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Calendar className="h-4 w-4" />
-                  <span>{item.date}</span>
+                  <span>{new Date(item.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                 </div>
               </div>
               <p className="text-sm text-muted-foreground flex-1">{item.description}</p>
@@ -184,6 +358,18 @@ export default function ActivitiesPage() {
           </Card>
         ))}
       </div>
+      <Dialog open={isAddEditDialogOpen} onOpenChange={(open) => { setIsAddEditDialogOpen(open); if (!open) setSelectedActivity(null); }}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>{selectedActivity ? 'Edit Activity' : 'Add New Activity'}</DialogTitle>
+                  <DialogDescription>
+                      {selectedActivity ? `Update the details for ${selectedActivity.title}.` : 'Enter the details for the new activity.'}
+                  </DialogDescription>
+              </DialogHeader>
+              <ActivityForm activity={selectedActivity} onSave={handleSaveActivity} onCancel={() => { setIsAddEditDialogOpen(false); setSelectedActivity(null); }} />
+          </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
