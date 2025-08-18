@@ -21,6 +21,9 @@ export default function SettingsPage() {
     const { toast } = useToast();
     const [theme, setTheme] = React.useState('light');
     const [accentColor, setAccentColor] = React.useState('#2563eb'); // Default to blue
+    const [emailNotifications, setEmailNotifications] = React.useState(true);
+    const [monthlyReports, setMonthlyReports] = React.useState(false);
+    const [pushNotifications, setPushNotifications] = React.useState(false);
 
     React.useEffect(() => {
         document.documentElement.classList.remove('light', 'dark');
@@ -39,6 +42,21 @@ export default function SettingsPage() {
         toast({
             title: 'Password Updated',
             description: 'Your password has been changed successfully.',
+        });
+    }
+
+    const handleNotificationChange = (type: string, value: boolean) => {
+        let title = '';
+        if (type === 'email') {
+            setEmailNotifications(value);
+            title = `Email notifications ${value ? 'enabled' : 'disabled'}.`;
+        } else if (type === 'reports') {
+            setMonthlyReports(value);
+            title = `Monthly reports ${value ? 'enabled' : 'disabled'}.`
+        }
+        toast({
+            title: 'Settings Updated',
+            description: title,
         });
     }
 
@@ -130,21 +148,21 @@ export default function SettingsPage() {
                     <p className="font-medium">Email Notifications</p>
                     <p className="text-sm text-muted-foreground">Receive important updates via email.</p>
                 </div>
-                <Switch defaultChecked />
+                <Switch checked={emailNotifications} onCheckedChange={(value) => handleNotificationChange('email', value)} />
             </div>
              <div className="flex items-center justify-between rounded-lg border p-4">
                 <div>
                     <p className="font-medium">Monthly Reports</p>
                     <p className="text-sm text-muted-foreground">Get monthly summary reports delivered to your inbox.</p>
                 </div>
-                <Switch />
+                <Switch checked={monthlyReports} onCheckedChange={(value) => handleNotificationChange('reports', value)} />
             </div>
              <div className="flex items-center justify-between rounded-lg border p-4">
                 <div>
                     <p className="font-medium">Push Notifications</p>
                     <p className="text-sm text-muted-foreground">Enable browser push notifications for real-time alerts.</p>
                 </div>
-                <Switch disabled />
+                <Switch checked={pushNotifications} onCheckedChange={setPushNotifications} disabled />
             </div>
         </CardContent>
       </Card>
